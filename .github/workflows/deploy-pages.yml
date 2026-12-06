@@ -25,6 +25,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Generate PWA PNG icons
+        run: |
+          python -m pip install --quiet cairosvg
+          python - <<'PY'
+          import cairosvg
+          for size in (192, 512):
+              cairosvg.svg2png(url="icon.svg", write_to=f"icon-{size}.png",
+                               output_width=size, output_height=size)
+          PY
       - name: Upload website files
         uses: actions/upload-pages-artifact@v3
         with:
