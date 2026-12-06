@@ -50,7 +50,7 @@ async function load(){
  await loadShops();
 }
 async function loadShops(){
- const {data,error}=await sb.from('shops').select('id,name,manager_name,phone,plan_months,price,is_active,expires_at,stamp_goal,stamps_per_visit,reward_title').order('created_at',{ascending:false});
+ const {data,error}=await sb.from('shops').select('id,name,manager_name,phone,plan_months,price,is_active,expires_at,stamp_goal,stamps_per_visit,reward_title,card_theme,title_level_5,title_level_10,title_level_50,title_level_100').order('created_at',{ascending:false});
  if(error)throw error;shops=data||[];if(!isAdmin&&shops.length===0){$('shopRows').innerHTML='';$('shopMsg').textContent='هنوز آرایشگاهی به این حساب اختصاص داده نشده است.';return}
  $('shopRows').innerHTML=shops.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.plan_months+' ماه</td><td>'+new Date(s.expires_at).toLocaleDateString('fa-IR')+'</td><td>'+(s.is_active?'فعال':'تعلیق')+'</td><td><button class="btn" data-open="'+s.id+'">مدیریت</button>'+(isAdmin?'<button class="btn" data-toggle="'+s.id+'">'+(s.is_active?'تعلیق':'فعال‌سازی')+'</button><button class="btn" data-renew="'+s.id+'">تمدید</button>':'')+'</td></tr>').join('');
  $('shopRows').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openShop(b.dataset.open));
