@@ -26,9 +26,10 @@
 <div class="grid"><label class="label">ایمیل<input id="email" class="field" type="email" autocomplete="email"></label><label class="label">رمز عبور<input id="password" class="field" type="password" autocomplete="current-password"></label></div>
 <button id="signin" class="btn primary">ورود</button><button id="signup" class="btn">ساخت حساب جدید</button><p id="authmsg" class="muted"></p>
 </section>
+<section id="waitingApproval" class="hidden panel" style="text-align:center;max-width:620px;margin:10vh auto;padding:32px 22px;border-color:#8e7446;background:radial-gradient(circle at 50% 0%,#393020,#191d21 65%)"><div style="font-size:48px;color:#e5c27b">✦</div><div style="font-size:12px;letter-spacing:4px;color:#e5c27b">CUTCARD · BARBER COMMUNITY</div><h2 style="font-size:23px;color:#f5dfad;line-height:1.9">خوشحالیم که می‌خوای به جمع آرایشگران CUTCARD اضافه بشی!</h2><p id="waitingApprovalText" style="font-size:14px;line-height:2.3;color:#d7d2c8">درخواستت با موفقیت ثبت شده. پس از تأیید مدیران، بخش مدیریت مشتری‌هات برات باز می‌شه.</p><div style="display:inline-block;margin:16px auto;padding:9px 18px;border:1px solid #806b45;border-radius:99px;color:#f0d99c;font-size:12px">فعلاً منتظر باش دوست من؛ قراره با چندتا قابلیت باحال، تجربه متفاوتی داشته باشی!</div><p style="font-size:10px;color:#92908a;letter-spacing:2px">CUTCARD · LOYALTY, REDEFINED</p></section>
 <section id="app" class="hidden">
 <div class="panel"><div class="tabs"><button class="btn active" data-view="shops" id="shopsTab">آرایشگاه‌ها</button><button class="btn" data-view="customers" id="customersTab">مشتری‌ها و مهرها</button></div><p id="who" class="muted"></p></div>
-<section id="shopsView">
+<section id="shopsView"><div id="barberRequestsPanel" class="panel hidden"><h3>درخواست‌های عضویت آرایشگران</h3><p class="muted">حساب‌هایی که ایمیلشان را تأیید کرده‌اند و منتظر تأیید تو هستند.</p><div id="barberRequestRows"></div><p id="barberRequestMsg" class="muted"></p></div>
 <div id="createShopBox" class="panel hidden"><h3>ساخت آرایشگاه و اتصال حساب آرایشگر</h3><div class="grid">
 <label class="label">نام آرایشگاه<input id="shopName" class="field"></label><label class="label">نام مدیر<input id="manager" class="field"></label><label class="label">شماره تماس<input id="phone" class="field"></label><label class="label">ایمیل حساب آرایشگر<input id="barberEmail" class="field" type="email"></label>
 <label class="label">مدت اشتراک<select id="months" class="field"><option value="1">۱ ماه</option><option value="2">۲ ماه</option><option value="3">۳ ماه</option><option value="6">۶ ماه</option><option value="12">۱۲ ماه</option></select></label><label class="label">قیمت (تومان)<input id="price" class="field" type="number" value="199000"></label></div><button id="createShop" class="btn primary">ساخت آرایشگاه</button></div>
@@ -54,11 +55,15 @@ function fail(e){msg(e?.message||String(e),true)}
 async function call(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 async function load(){
  const {data:{user},error}=await sb.auth.getUser();if(error)throw error;currentUser=user;
+ $('waitingApproval').classList.add('hidden');
  if(!user){$('auth').classList.remove('hidden');$('app').classList.add('hidden');$('logout').classList.add('hidden');return}
- $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');
- isAdmin=await call('is_super_admin');$('cardDesignPanel').classList.toggle('hidden',!isAdmin);$('who').textContent='حساب: '+user.email+' · نقش: '+(isAdmin?'مدیر کل':'آرایشگر');
- $('createShopBox').classList.toggle('hidden',!isAdmin);$('shopsTab').classList.toggle('hidden',!isAdmin);
- await loadShops();
+ $('auth').classList.add('hidden');$('logout').classList.remove('hidden');
+ isAdmin=await call('is_super_admin');
+ if(!isAdmin){const approval=await call('my_barber_approval_status');if(approval!=='approved'){$('app').classList.add('hidden');$('waitingApproval').classList.remove('hidden');$('waitingApprovalText').textContent=approval==='rejected'?'درخواست عضویتت در حال حاضر تأیید نشده است. برای پیگیری با مدیریت CUTCARD تماس بگیر.':'درخواستت با موفقیت ثبت شده. پس از تأیید مدیران، بخش مدیریت مشتری‌هات برات باز می‌شه.';return}}
+ $('app').classList.remove('hidden');$('cardDesignPanel').classList.toggle('hidden',!isAdmin);
+ $('who').textContent='حساب: '+user.email+' · نقش: '+(isAdmin?'مدیر کل':'آرایشگر');
+ $('createShopBox').classList.toggle('hidden',!isAdmin);$('shopsTab').classList.toggle('hidden',!isAdmin);$('barberRequestsPanel').classList.toggle('hidden',!isAdmin);
+ await loadShops();if(isAdmin)await loadBarberRequests();else if(!shops.length){$('app').classList.add('hidden');$('waitingApproval').classList.remove('hidden');$('waitingApprovalText').textContent='درخواستت تأیید شده! حالا منتظر فعال‌سازی اشتراک و اتصال آرایشگاهت توسط مدیریت CUTCARD باش.'}
 }
 async function loadShops(){
  const {data,error}=await sb.from('shops').select('id,name,manager_name,phone,plan_months,price,is_active,expires_at,stamp_goal,stamps_per_visit,reward_title,card_theme,title_level_5,title_level_10,title_level_50,title_level_100').order('created_at',{ascending:false});
@@ -67,6 +72,11 @@ async function loadShops(){
  $('shopRows').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openShop(b.dataset.open));
  $('shopRows').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{try{await call('set_shop_status',{p_shop_id:b.dataset.toggle,p_active:!shops.find(s=>s.id===b.dataset.toggle).is_active});await loadShops()}catch(e){fail(e)}});
  $('shopRows').querySelectorAll('[data-renew]').forEach(b=>b.onclick=async()=>{let m=Number(prompt('مدت تمدید: ۱، ۲، ۳، ۶ یا ۱۲ ماه'));if(![1,2,3,6,12].includes(m))return;let p=Number(prompt('مبلغ تمدید به تومان','199000'));try{await call('renew_shop',{p_shop_id:b.dataset.renew,p_months:m,p_price:p});await loadShops()}catch(e){fail(e)}});
+}
+async function loadBarberRequests(){
+ const rows=await call('list_pending_barber_requests');
+ $('barberRequestRows').innerHTML=(rows||[]).length?(rows||[]).map(u=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #343a42;border-radius:12px;margin:8px 0"><div><b>'+esc(u.email)+'</b><div class="muted">ثبت‌نام: '+new Date(u.created_at).toLocaleString('fa-IR')+'</div></div><button class="btn primary" data-approve-barber="'+u.user_id+'">تأیید آرایشگر</button></div>').join(''):'<p class="muted">در حال حاضر درخواست جدیدی وجود ندارد.</p>';
+ $('barberRequestRows').querySelectorAll('[data-approve-barber]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='در حال تأیید...';try{await call('approve_barber_request',{p_user_id:b.dataset.approveBarber});await loadBarberRequests();$('barberRequestMsg').textContent='حساب آرایشگر تأیید شد. حالا می‌توانی از بخش ساخت آرایشگاه، اشتراک را برایش فعال کنی.'}catch(e){b.disabled=false;b.textContent='تأیید آرایشگر';$('barberRequestMsg').textContent=e.message}});
 }
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function openShop(id){selectedShop=shops.find(s=>s.id===id);if(!selectedShop)return;$('shopsView').classList.add('hidden');$('customersView').classList.remove('hidden');$('customersTab').classList.add('active');$('shopsTab').classList.remove('active');$('selectedShopName').textContent=selectedShop.name;$('goal').value=selectedShop.stamp_goal;$('perVisit').value=selectedShop.stamps_per_visit;$('reward').value=selectedShop.reward_title;$('cardTheme').value=selectedShop.card_theme||'black-gold';$('title5').value=selectedShop.title_level_5||'عضو برتر';$('title10').value=selectedShop.title_level_10||'مشتری ویژه VIP';$('title50').value=selectedShop.title_level_50||'مشتری افسانه‌ای';$('title100').value=selectedShop.title_level_100||'پادشاه CUTCARD';await loadCustomers()}
