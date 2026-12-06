@@ -295,7 +295,7 @@ async function load(){
  $('auth').classList.add('hidden');$('logout').classList.remove('hidden');
  isAdmin=await call('is_super_admin');
  if(!isAdmin){const approval=await call('my_barber_approval_status');if(approval!=='approved'){$('app').classList.add('hidden');$('waitingApproval').classList.remove('hidden');$('waitingApprovalText').textContent=approval==='rejected'?'درخواست عضویتت در حال حاضر تأیید نشده است. برای پیگیری با مدیریت CUTCARD تماس بگیر.':'درخواستت با موفقیت ثبت شده. پس از تأیید مدیران، بخش مدیریت مشتری‌هات برات باز می‌شه.';return}}
- $('app').classList.remove('hidden');window.playCutcardEntrySound?.();$('cardDesignPanel').classList.toggle('hidden',!isAdmin);$('barberProfilePanel').classList.toggle('hidden',isAdmin);
+ $('app').classList.remove('hidden');$('cardDesignPanel').classList.toggle('hidden',!isAdmin);$('barberProfilePanel').classList.toggle('hidden',isAdmin);
  $('who').textContent='حساب: '+user.email+' · نقش: '+(isAdmin?'مدیر کل':'آرایشگر');
  $('createShopBox').classList.toggle('hidden',!isAdmin);$('shopsTab').classList.toggle('hidden',!isAdmin);$('barberRequestsPanel').classList.toggle('hidden',!isAdmin);$('barberAccountsPanel').classList.toggle('hidden',!isAdmin);$('passwordRecoveryAdminPanel').classList.toggle('hidden',!isAdmin);
  if(!isAdmin)await loadBarberProfile();await loadShops();if(isAdmin){await loadBarberRequests();await loadBarberAccounts();await loadPasswordRecoveryRequests()}else if(!shops.length){$('app').classList.add('hidden');$('waitingApproval').classList.remove('hidden');$('waitingApprovalText').textContent='درخواستت تأیید شده! حالا منتظر فعال‌سازی اشتراک و اتصال آرایشگاهت توسط مدیریت CUTCARD باش.'}
@@ -411,39 +411,6 @@ boot();
   }catch(e){}
  }
 
- let entrySoundPlayed=false,entrySoundPending=false;
- function playClipperMotor(){
-  try{
-   const ctx=getContext();if(!ctx||ctx.state!=='running')return false;
-   const now=ctx.currentTime,duration=2,master=ctx.createGain(),filter=ctx.createBiquadFilter();
-   master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.20,now+.10);master.gain.setValueAtTime(.20,now+1.72);master.gain.exponentialRampToValueAtTime(.0001,now+2);
-   filter.type='lowpass';filter.frequency.value=1450;filter.Q.value=.7;filter.connect(master);master.connect(ctx.destination);
-   [[112,'sawtooth',.30],[224,'sawtooth',.13],[336,'triangle',.08],[448,'sine',.035]].forEach(([hz,type,vol])=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain(),lfo=ctx.createOscillator(),lfoGain=ctx.createGain();
-    osc.type=type;osc.frequency.value=hz;gain.gain.value=vol;
-    lfo.frequency.value=38;lfoGain.gain.value=hz*.012;lfo.connect(lfoGain);lfoGain.connect(osc.frequency);
-    osc.connect(gain);gain.connect(filter);osc.start(now);lfo.start(now);osc.stop(now+duration);lfo.stop(now+duration);
-   });
-   const frames=Math.floor(ctx.sampleRate*duration),buffer=ctx.createBuffer(1,frames,ctx.sampleRate),data=buffer.getChannelData(0);
-   for(let i=0;i<frames;i++)data[i]=(Math.random()*2-1)*.18;
-   const noise=ctx.createBufferSource(),noiseFilter=ctx.createBiquadFilter(),noiseGain=ctx.createGain();
-   noise.buffer=buffer;noiseFilter.type='bandpass';noiseFilter.frequency.value=1050;noiseFilter.Q.value=.65;
-   noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.linearRampToValueAtTime(.025,now+.12);noiseGain.gain.setValueAtTime(.025,now+1.7);noiseGain.gain.linearRampToValueAtTime(.0001,now+2);
-   noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+duration);
-   return true;
-  }catch(e){return false}
- }
- window.playCutcardEntrySound=()=>{
-  if(entrySoundPlayed)return;entrySoundPlayed=true;
-  if(playClipperMotor())return;
-  entrySoundPending=true;entrySoundPlayed=false;
- };
- function unlockEntrySound(){
-  if(!entrySoundPending)return;
-  if(playClipperMotor()){entrySoundPending=false;entrySoundPlayed=true;}
- }
- document.addEventListener('pointerdown',unlockEntrySound,{once:false,capture:true});
- document.addEventListener('keydown',unlockEntrySound,{once:false,capture:true});
  function selectSound(style,preview=true){
   if(!choices.includes(style))return;selected=style;
   try{localStorage.setItem('cutcard_click_sound',style)}catch(e){}
