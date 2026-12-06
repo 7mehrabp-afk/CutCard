@@ -89,7 +89,7 @@ begin
 
   -- Remove signup and recovery request records associated with this identity.
   if to_regclass('public.barber_signup_requests') is not null then
-    execute 'delete from public.barber_signup_requests where user_id = $1 or lower(email) = lower(coalesce($2, ''''))'
+    execute 'delete from public.barber_signup_requests where user_id = $1 or lower(email) = lower($2)'
       using p_user_id, v_email;
   end if;
 
