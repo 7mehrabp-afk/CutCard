@@ -88,12 +88,15 @@ begin
   where user_id = p_user_id;
 
   -- Remove signup and recovery request records associated with this identity.
-  delete from public.barber_signup_requests
-  where user_id = p_user_id
-     or lower(email) = lower(coalesce(v_email, ''));
+  if to_regclass('public.barber_signup_requests') is not null then
+    execute 'delete from public.barber_signup_requests where user_id = $1 or lower(email) = lower(coalesce($2, ''''))'
+      using p_user_id, v_email;
+  end if;
 
-  delete from public.password_recovery_requests
-  where user_id = p_user_id;
+  if to_regclass('public.password_recovery_requests') is not null then
+    execute 'delete from public.password_recovery_requests where user_id = $1'
+      using p_user_id;
+  end if;
 
   -- Auth deletion cascades the profile and invalidates every active session.
   delete from auth.users
