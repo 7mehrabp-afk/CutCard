@@ -14,7 +14,9 @@ begin
   from public.customers c join public.shops s on s.id=c.shop_id where c.id=p_customer_id for update of c;
   if not found then raise exception 'customer_not_found'; end if;
   if v_goal is null or v_goal<1 then raise exception 'invalid_stamp_goal'; end if;
-  v_total:=v_completed*v_goal+case when v_old_stamps>=v_goal then v_goal else v_old_stamps end+p_amount;
+  -- completed_cards already includes a card whose visible stamp row is full.
+  -- Do not count that visible full row twice when calculating the effective total.
+  v_total:=v_completed*v_goal+case when v_old_stamps>=v_goal then 0 else v_old_stamps end+p_amount;
   if v_total<0 then raise exception 'not_enough_stamps_to_remove'; end if;
   if v_total=0 then v_new_completed:=0;v_new_stamps:=0;
   elsif mod(v_total,v_goal)=0 then v_new_completed:=(v_total/v_goal)-1;v_new_stamps:=v_goal;
