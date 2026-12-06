@@ -199,42 +199,6 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 }
 
 
-/* CUTCARD navigation separation: keep the workspace menu below the brand header */
-body:not(.public-mode) #app{display:block;clear:both;position:relative;isolation:isolate}
-body:not(.public-mode) #app>.panel:first-child{
-  position:relative;top:auto;transform:none;clear:both;
-  display:flex;align-items:center;justify-content:space-between;
-  flex-wrap:wrap;gap:12px 18px;
-  width:100%;min-height:64px;margin:22px 0 18px;
-  padding:13px 17px;z-index:2;
-}
-body:not(.public-mode) #app>.panel:first-child .tabs{
-  position:relative;inset:auto;transform:none;
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
-  width:auto;max-width:100%;margin:0;padding:0;
-  border:0;border-radius:0;background:transparent;
-  box-shadow:none;backdrop-filter:none;
-}
-body:not(.public-mode) #app>.panel:first-child #who{margin:0;min-width:0}
-body:not(.public-mode) .top{position:relative;z-index:3;min-height:72px;margin-bottom:0}
-@media(max-width:700px){
-  body:not(.public-mode) #app>.panel:first-child{
-    margin:10px 0 14px;padding:0;min-height:0;
-    border:0;background:transparent;box-shadow:none;
-    display:flex;flex-direction:column;align-items:stretch;gap:7px;
-  }
-  body:not(.public-mode) #app>.panel:first-child .tabs{
-    position:fixed;z-index:900;left:50%;right:auto;top:auto;
-    bottom:max(12px,env(safe-area-inset-bottom));
-    transform:translateX(-50%);width:min(94vw,430px);max-width:none;
-    padding:7px;display:flex;flex-direction:row;gap:7px;
-    border:1px solid #ffffff20;border-radius:18px;
-    background:#171b20ed;box-shadow:0 15px 45px #0009;
-    backdrop-filter:blur(22px);
-  }
-  body:not(.public-mode) #app>.panel:first-child #who{margin:0 3px 4px}
-}
-
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header>
