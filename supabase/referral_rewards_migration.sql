@@ -93,11 +93,11 @@ begin
       else mod(v_total, v_referrer.stamp_goal)
     end;
 
-    update public.customers
+    update public.customers as referred_customer
     set stamps = v_new_stamps,
-        completed_cards = coalesce(completed_cards,0) + (v_total / v_referrer.stamp_goal),
-        referral_thanks_pending = coalesce(referral_thanks_pending,0) + 1
-    where id = p_referrer_id;
+        completed_cards = coalesce(referred_customer.completed_cards,0) + (v_total / v_referrer.stamp_goal),
+        referral_thanks_pending = coalesce(referred_customer.referral_thanks_pending,0) + 1
+    where referred_customer.id = p_referrer_id;
 
     insert into public.stamp_history(customer_id,amount)
     values(p_referrer_id,2);
