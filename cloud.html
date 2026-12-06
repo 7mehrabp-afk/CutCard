@@ -179,6 +179,25 @@ body:not(.public-mode) #shopsView,body:not(.public-mode) #customersView{animatio
  body:not(.public-mode) *,body:not(.public-mode) *:before,body:not(.public-mode) *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* Header alignment correction: keep brand and controls in their own layout space */
+body:not(.public-mode) .top{display:flex;align-items:center;justify-content:space-between;gap:18px;min-width:0}
+body:not(.public-mode) .brand{position:relative;display:block;flex:1 1 auto;min-width:0;white-space:nowrap}
+body:not(.public-mode) .brand:before{display:none}
+body:not(.public-mode) .brand small{white-space:normal}
+body:not(.public-mode) .top-actions{position:relative;display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:nowrap}
+body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
+@media(max-width:700px){
+ body:not(.public-mode) .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
+ body:not(.public-mode) .brand{flex:1 1 125px;min-width:120px}
+ body:not(.public-mode) .top-actions{flex:0 1 auto;max-width:100%;flex-wrap:wrap;gap:5px}
+}
+@media(max-width:390px){
+ body:not(.public-mode) .top{align-items:flex-start}
+ body:not(.public-mode) .brand{flex:1 1 100%;min-width:0}
+ body:not(.public-mode) .top-actions{width:100%;justify-content:flex-start}
+}
+
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header>
