@@ -381,4 +381,36 @@ window.addEventListener('appinstalled',()=>{msg('اپلیکیشن CUTCARD نصب
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}))}
 function boot(){const token=new URLSearchParams(location.search).get('card');if(token){publicCard(token);return}load().catch(fail);sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('auth').classList.remove('hidden');$('app').classList.add('hidden');$('waitingApproval').classList.add('hidden');$('passwordRecoveryBox').classList.remove('hidden');$('authmsg').textContent='لینک ایمیل تأیید شد؛ رمز جدید را وارد کن.';}})}
 boot();
+
+/* CUTCARD subtle premium interaction sound */
+(()=>{
+ let audioContext=null,lastSoundAt=0;
+ function playCutcardClick(){
+  const now=Date.now();if(now-lastSoundAt<65)return;lastSoundAt=now;
+  try{
+   const AudioCtx=window.AudioContext||window.webkitAudioContext;
+   if(!AudioCtx)return;
+   audioContext=audioContext||new AudioCtx();
+   if(audioContext.state==='suspended')audioContext.resume();
+   const t=audioContext.currentTime;
+   const master=audioContext.createGain();
+   master.gain.setValueAtTime(0.0001,t);
+   master.gain.exponentialRampToValueAtTime(0.022,t+0.006);
+   master.gain.exponentialRampToValueAtTime(0.0001,t+0.075);
+   master.connect(audioContext.destination);
+   [[1046.5,'sine',0.72],[1568,'sine',0.22]].forEach(([freq,type,level])=>{
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,t);
+    gain.gain.value=level;osc.connect(gain);gain.connect(master);
+    osc.start(t);osc.stop(t+0.08);
+   });
+  }catch(e){}
+ }
+ document.addEventListener('click',e=>{
+  const target=e.target instanceof Element?e.target:null;
+  const control=target?.closest('button,a,[role="button"],select,input[type="checkbox"],input[type="radio"],summary,[data-theme-choice]');
+  if(!control||control.disabled||control.getAttribute('aria-disabled')==='true'||control.closest('[data-silent]'))return;
+  playCutcardClick();
+ },true);
+})();
 </script></body></html>
