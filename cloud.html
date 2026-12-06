@@ -199,6 +199,49 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 }
 
 
+
+/* Mobile header: reserve real space for the logo and keep navigation below it */
+@media(max-width:700px){
+ body:not(.public-mode) .top{
+  display:flex;position:relative;align-items:flex-start;justify-content:space-between;
+  flex-wrap:wrap;gap:12px 10px;min-height:0;height:auto;
+  margin:0 0 18px;padding:8px 2px 14px;
+ }
+ body:not(.public-mode) .brand{
+  display:block;flex:1 1 145px;min-width:145px;
+  line-height:1.35;white-space:nowrap;overflow:visible;
+ }
+ body:not(.public-mode) .brand small{
+  display:block;position:static;margin-top:5px;
+  line-height:1.6;white-space:normal;font-size:8px;letter-spacing:1.3px;
+ }
+ body:not(.public-mode) .top-actions{
+  display:flex;position:static;flex:0 1 auto;align-items:center;
+  justify-content:flex-start;flex-wrap:wrap;gap:5px;max-width:100%;
+ }
+ body:not(.public-mode) #app>.panel:first-child{
+  display:flex;position:relative;top:auto;transform:none;
+  flex-direction:column;align-items:stretch;gap:9px;
+  width:100%;margin:0 0 16px;padding:12px;
+ }
+ body:not(.public-mode) #app>.panel:first-child .tabs{
+  position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;
+  transform:none;width:100%;max-width:none;margin:0;padding:5px;
+  display:flex;flex-direction:row;gap:7px;flex-wrap:nowrap;
+  border:1px solid #ffffff20;border-radius:16px;
+  background:#171b20ed;box-shadow:0 8px 24px #0005;backdrop-filter:blur(16px);
+ }
+ body:not(.public-mode) #app>.panel:first-child .tabs .btn{
+  flex:1 1 0;min-width:0;min-height:43px;margin:0;padding:8px 5px;
+ }
+ body:not(.public-mode) #app>.panel:first-child #who{margin:0 3px}
+}
+@media(max-width:390px){
+ body:not(.public-mode) .top{gap:10px 8px}
+ body:not(.public-mode) .brand{flex-basis:100%;min-width:0}
+ body:not(.public-mode) .top-actions{width:100%;justify-content:flex-start}
+}
+
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header>
