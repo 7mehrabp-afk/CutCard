@@ -1,5 +1,9 @@
 -- CUTCARD: superadmin-only bulk add/remove loyalty stamps for testing.
 -- Positive p_amount adds stamps; negative p_amount removes stamps.
+-- Allow signed history entries for admin test adjustments (negative = removal).
+alter table public.stamp_history drop constraint if exists stamp_history_amount_check;
+alter table public.stamp_history add constraint stamp_history_amount_check check (amount <> 0);
+
 create or replace function public.admin_add_customer_stamps(p_customer_id uuid,p_amount integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_goal integer; v_old_stamps integer; v_completed integer; v_total integer; v_new_stamps integer; v_new_completed integer;
