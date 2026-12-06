@@ -52,14 +52,19 @@ begin
       profile_completed_at = coalesce(c.profile_completed_at, now())
   where c.id = p_customer_id
     and (
-      public.is_super_admin()
+      exists (
+        select 1
+        from public.profiles admin_profile
+        where admin_profile.user_id = v_user_id
+          and admin_profile.role = 'super_admin'
+      )
       or exists (
         select 1
-        from public.profiles p
-        join public.shop_members sm on sm.user_id = p.user_id
-        where p.user_id = v_user_id
-          and p.role = 'barber'
-          and p.approval_status = 'approved'
+        from public.profiles barber_profile
+        join public.shop_members sm on sm.user_id = barber_profile.user_id
+        where barber_profile.user_id = v_user_id
+          and barber_profile.role = 'barber'
+          and barber_profile.approval_status = 'approved'
           and sm.shop_id = c.shop_id
       )
     );
