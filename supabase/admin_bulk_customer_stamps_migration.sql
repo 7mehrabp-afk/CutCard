@@ -19,7 +19,7 @@ begin
   v_total:=v_completed*v_goal+case when v_old_stamps>=v_goal then 0 else v_old_stamps end+p_amount;
   if v_total<0 then raise exception 'not_enough_stamps_to_remove'; end if;
   if v_total=0 then v_new_completed:=0;v_new_stamps:=0;
-  elsif mod(v_total,v_goal)=0 then v_new_completed:=(v_total/v_goal)-1;v_new_stamps:=v_goal;
+  elsif mod(v_total,v_goal)=0 then v_new_completed:=v_total/v_goal;v_new_stamps:=v_goal;
   else v_new_completed:=v_total/v_goal;v_new_stamps:=mod(v_total,v_goal); end if;
   update public.customers set stamps=v_new_stamps,completed_cards=v_new_completed where id=p_customer_id;
   insert into public.stamp_history(customer_id,amount) values(p_customer_id,p_amount);
