@@ -10,6 +10,15 @@ alter table public.shops
   add column if not exists title_level_50 text not null default 'مشتری افسانه‌ای',
   add column if not exists title_level_100 text not null default 'پادشاه CUTCARD';
 
+-- Carry forward any cards that were already full before this upgrade.
+update public.customers c
+set completed_cards = coalesce(c.completed_cards, 0) + (c.stamps / s.stamp_goal),
+    stamps = mod(c.stamps, s.stamp_goal)
+from public.shops s
+where s.id = c.shop_id
+  and s.stamp_goal > 0
+  and c.stamps >= s.stamp_goal;
+
 alter table public.shops
   drop constraint if exists shops_card_theme_check;
 alter table public.shops
