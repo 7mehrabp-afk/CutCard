@@ -29,6 +29,7 @@ begin
   join public.profiles p on p.user_id = u.id
   left join public.shop_members m on m.user_id = u.id
   where p.role = 'barber'
+    and p.approval_status = 'approved'
   group by u.id, u.email, p.phone, u.raw_user_meta_data, u.created_at
   order by u.created_at desc;
 end;
