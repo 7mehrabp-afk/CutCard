@@ -30,17 +30,27 @@ Deno.serve(async (req) => {
     if (typeof requestId !== "string") return reply({ error: "شناسه درخواست نامعتبر است." }, 400);
 
     const { data: request, error: requestError } = await admin
-      .from("barber_signup_requests").select("id,user_id,status").eq("id", requestId).maybeSingle();
+      .from("barber_signup_requests").select("id,email,phone,user_id,status").eq("id", requestId).maybeSingle();
     if (requestError || !request) return reply({ error: "درخواست پیدا نشد." }, 404);
-    if (!request.user_id) return reply({ error: "این درخواست هنوز حساب کاربری ندارد. فرد باید پس از رفع محدودیت، ثبت‌نام را دوباره با همان ایمیل انجام دهد؛ درخواست قبلی حفظ شده است." }, 409);
+    let targetUserId = request.user_id;
+    if (!targetUserId) {
+      const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (usersError) return reply({ error: "بررسی حساب کاربر انجام نشد." }, 500);
+      const match = usersPage.users.find((u) => (u.email || "").toLowerCase() === request.email.toLowerCase());
+      if (!match) return reply({ error: "برای این درخواست هنوز حسابی ساخته نشده؛ درخواست محفوظ است. فرد باید ثبت‌نام را با همین ایمیل تکمیل کند." }, 409);
+      const registeredPhone = String(match.user_metadata?.phone || "").replace(/\\D/g, "");
+      const requestPhone = String(request.phone || "").replace(/\\D/g, "");
+      if (!registeredPhone || registeredPhone !== requestPhone) return reply({ error: "شماره ثبت‌شده با درخواست مطابقت ندارد." }, 403);
+      targetUserId = match.id;
+    }
     if (!["pending", "email_sent", "needs_signup_retry"].includes(request.status)) return reply({ error: "وضعیت درخواست قابل تأیید نیست." }, 409);
 
-    const { error: confirmError } = await admin.auth.admin.updateUserById(request.user_id, { email_confirm: true });
+    const { error: confirmError } = await admin.auth.admin.updateUserById(targetUserId, { email_confirm: true });
     if (confirmError) return reply({ error: "تأیید حساب انجام نشد: " + confirmError.message }, 400);
     const { error: profileUpdateError } = await admin.from("profiles")
-      .update({ approval_status: "approved" }).eq("user_id", request.user_id);
+      .update({ approval_status: "approved" }).eq("user_id", targetUserId);
     if (profileUpdateError) return reply({ error: "ایمیل تأیید شد اما وضعیت آرایشگر به‌روزرسانی نشد؛ دوباره از پنل تلاش کن." }, 500);
-    await admin.from("barber_signup_requests").update({ status: "approved", updated_at: new Date().toISOString() }).eq("id", requestId);
+    await admin.from("barber_signup_requests").update({ user_id: targetUserId, status: "approved", updated_at: new Date().toISOString() }).eq("id", requestId);
     return reply({ success: true, message: "حساب تأیید شد. کاربر اکنون می‌تواند با ایمیل و رمز خودش وارد شود." });
   } catch (e) {
     console.error(e);
