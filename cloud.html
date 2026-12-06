@@ -242,9 +242,17 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
  body:not(.public-mode) .top-actions{width:100%;justify-content:flex-start}
 }
 
+
+/* Separate CUTCARD sound selector */
+.sound-picker{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px auto 18px;padding:10px 14px;width:max-content;max-width:100%;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(135deg,#171b20eF,#22262beF);box-shadow:0 8px 24px #0003}
+.sound-picker-label{font-size:11px;color:var(--muted);margin-inline-end:4px;white-space:nowrap}
+.sound-choice{border:1px solid #ffffff20!important;background:#ffffff08!important;color:var(--muted)!important;border-radius:12px!important;padding:8px 12px!important;min-height:36px;font-size:11px!important;transition:.2s ease}
+.sound-choice.active{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 15%,transparent)!important;color:var(--text)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 13%,transparent)}
+.sound-choice:active{transform:scale(.96)}
+@media(max-width:700px){.sound-picker{margin:8px auto 16px;gap:7px;padding:9px 10px}.sound-choice{padding:7px 10px!important}}
 </style></head>
 <body><main class="wrap">
-<header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header>
+<header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header><div class="sound-picker" role="group" aria-label="انتخاب صدای کلیک"><span class="sound-picker-label">صدای کلیک</span><button type="button" class="sound-choice" data-sound-choice="crystal" aria-pressed="false">کریستال</button><button type="button" class="sound-choice" data-sound-choice="soft" aria-pressed="false">نرم</button><button type="button" class="sound-choice" data-sound-choice="pulse" aria-pressed="false">مدرن</button></div>
 <section id="auth" class="panel">
 <h2>ورود یا ساخت حساب CUTCARD</h2><p class="muted">برای ورود به پنل آرایشگاه یا مدیریت کل، با ایمیل خودت وارد شو. برای حساب جدید ثبت‌نام کن.</p>
 <div class="grid"><label class="label">ایمیل<input id="email" class="field" type="email" autocomplete="email"></label><label class="label">رمز عبور<input id="password" class="field" type="password" autocomplete="current-password"></label><label class="label">شماره موبایل ثبت‌نامی<input id="signupPhone" class="field" type="tel" autocomplete="tel" placeholder="09123456789"></label></div>
@@ -382,35 +390,40 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 function boot(){const token=new URLSearchParams(location.search).get('card');if(token){publicCard(token);return}load().catch(fail);sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('auth').classList.remove('hidden');$('app').classList.add('hidden');$('waitingApproval').classList.add('hidden');$('passwordRecoveryBox').classList.remove('hidden');$('authmsg').textContent='لینک ایمیل تأیید شد؛ رمز جدید را وارد کن.';}})}
 boot();
 
-/* CUTCARD subtle premium interaction sound */
+/* CUTCARD selectable premium interaction sounds */
 (()=>{
- let audioContext=null,lastSoundAt=0;
- function playCutcardClick(){
-  const now=Date.now();if(now-lastSoundAt<65)return;lastSoundAt=now;
-  try{
-   const AudioCtx=window.AudioContext||window.webkitAudioContext;
-   if(!AudioCtx)return;
-   audioContext=audioContext||new AudioCtx();
-   if(audioContext.state==='suspended')audioContext.resume();
-   const t=audioContext.currentTime;
-   const master=audioContext.createGain();
-   master.gain.setValueAtTime(0.0001,t);
-   master.gain.exponentialRampToValueAtTime(0.022,t+0.006);
-   master.gain.exponentialRampToValueAtTime(0.0001,t+0.075);
-   master.connect(audioContext.destination);
-   [[1046.5,'sine',0.72],[1568,'sine',0.22]].forEach(([freq,type,level])=>{
-    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
-    osc.type=type;osc.frequency.setValueAtTime(freq,t);
-    gain.gain.value=level;osc.connect(gain);gain.connect(master);
-    osc.start(t);osc.stop(t+0.08);
-   });
+ let audioContext=null,lastSoundAt=0,selected='crystal';
+ const choices=['crystal','soft','pulse'];
+ try{selected=localStorage.getItem('cutcard_click_sound')||'crystal'}catch(e){}
+ const getContext=()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;audioContext=audioContext||new C();if(audioContext.state==='suspended')audioContext.resume();return audioContext};
+ function tone(freq,type,level,at,duration,ctx,master,endFreq){
+  const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;
+  osc.frequency.setValueAtTime(freq,at);if(endFreq)osc.frequency.exponentialRampToValueAtTime(endFreq,at+duration);
+  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(level,at+.006);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+duration+.01);
+ }
+ function playSound(style,force=false){
+  const now=Date.now();if(!force&&now-lastSoundAt<65)return;lastSoundAt=now;
+  try{const ctx=getContext();if(!ctx)return;const t=ctx.currentTime,master=ctx.createGain();master.gain.value=style==='soft'?.65:1;master.connect(ctx.destination);
+   if(style==='soft'){tone(740,'triangle',.014,t,.095,ctx,master,660);tone(988,'sine',.008,t+.025,.11,ctx,master,880)}
+   else if(style==='pulse'){tone(880,'sine',.016,t,.055,ctx,master,1046);tone(1320,'triangle',.009,t+.045,.07,ctx,master,1174)}
+   else{tone(1046.5,'sine',.019,t,.075,ctx,master,1318.5);tone(1568,'sine',.008,t+.012,.085,ctx,master,1760)}
   }catch(e){}
  }
+ function selectSound(style,preview=true){
+  if(!choices.includes(style))return;selected=style;
+  try{localStorage.setItem('cutcard_click_sound',style)}catch(e){}
+  document.querySelectorAll('[data-sound-choice]').forEach(b=>{const active=b.dataset.soundChoice===style;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
+  if(preview)playSound(style,true);
+ }
+ document.querySelectorAll('[data-sound-choice]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();selectSound(b.dataset.soundChoice,true)}));
+ selectSound(selected,false);
  document.addEventListener('click',e=>{
   const target=e.target instanceof Element?e.target:null;
+  if(target?.closest('[data-sound-choice]'))return;
   const control=target?.closest('button,a,[role="button"],select,input[type="checkbox"],input[type="radio"],summary,[data-theme-choice]');
   if(!control||control.disabled||control.getAttribute('aria-disabled')==='true'||control.closest('[data-silent]'))return;
-  playCutcardClick();
+  playSound(selected);
  },true);
 })();
 </script></body></html>
