@@ -64,7 +64,8 @@ begin
   end if;
 end $$;
 
-create or replace function public.list_pending_barber_requests()
+drop function if exists public.list_pending_barber_requests();
+create function public.list_pending_barber_requests()
 returns table(user_id uuid,email text,created_at timestamptz,phone text,request_id uuid,status text,email_confirmed boolean)
 language plpgsql security definer set search_path=''
 as $$
