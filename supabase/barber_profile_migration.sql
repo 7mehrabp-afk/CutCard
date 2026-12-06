@@ -47,7 +47,7 @@ declare
   v_allowed_avatars text[] := array[
     'woman1','woman2','girl','boy','youngman','man','beard',
     'oldman','oldwoman','mafia1','mafia2','mafia3',
-    'woman3','woman4','youngwoman','grandma'
+    'woman3','woman4','youngwoman','grandma','younggirl','womanbusiness','womanhijab'
   ];
   v_user_id uuid := auth.uid();
 begin
