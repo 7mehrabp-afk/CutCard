@@ -39,7 +39,7 @@ language plpgsql security definer set search_path=''
 as $$
 declare v_email text; v_phone text;
 begin
-  select lower(email),phone into v_email,v_phone
+  select lower(email),raw_user_meta_data->>'phone' into v_email,v_phone
   from auth.users where id=auth.uid();
   if v_email is null then raise exception 'auth_user_missing'; end if;
   if not exists (
@@ -71,10 +71,10 @@ as $$
 begin
   if not public.is_super_admin() then raise exception 'admin_only'; end if;
   return query
-  select r.user_id,r.email,r.created_at,r.phone,r.id,r.status,
+  select coalesce(r.user_id,u.id),r.email,r.created_at,r.phone,r.id,r.status,
          coalesce(u.email_confirmed_at is not null,false)
   from public.barber_signup_requests r
-  left join auth.users u on u.id=r.user_id
+  left join auth.users u on (u.id=r.user_id or lower(u.email)=r.email)
   where r.status in ('pending','email_sent','needs_signup_retry')
   order by r.created_at asc;
 end $$;
