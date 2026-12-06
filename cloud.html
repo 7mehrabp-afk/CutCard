@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101113">
+<title>CUTCARD Cloud</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--bg:#0d0f11;--panel:#191d21;--line:#343a42;--gold:#e5c27b;--muted:#a0a6ae;--green:#8bd5ac;--red:#efaaa2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#34302a,#0d0f11 70%);color:#f5f4f0;font-family:Vazirmatn,Tahoma,sans-serif;min-height:100vh}.wrap{max-width:1050px;margin:auto;padding:20px 14px 50px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font-size:22px;font-weight:900;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px}.panel{background:linear-gradient(145deg,#1b1f23,#14171a);border:1px solid var(--line);border-radius:17px;padding:17px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.field{width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#0e1114;color:white;font:inherit}.label{display:block;font-size:12px;color:#c5c9ce;margin:10px 0}.btn{border:1px solid var(--line);border-radius:10px;padding:10px 15px;background:#242a30;color:white;font:600 12px Vazirmatn;cursor:pointer;margin:4px 2px}.primary{background:linear-gradient(135deg,#f0d99c,#b88e4c);color:#211c13;border:0;font-weight:800}.muted{color:var(--muted);font-size:12px;line-height:1.9}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{border-color:var(--gold);color:var(--gold)}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:right;padding:10px;border-bottom:1px solid #30353d}.status{color:var(--green)}.error{color:var(--red)}.card{border:1px solid #8e7446;border-radius:20px;padding:20px;background:linear-gradient(135deg,#302a20,#17191b);max-width:430px}.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:20px 0}.dot{aspect-ratio:1;border:1px dashed #947b50;border-radius:50%;display:grid;place-items:center}.dot.done{background:var(--gold);color:#201b13;border-style:solid}.qr{width:150px;height:150px;background:white;padding:6px;border-radius:10px}h2{font-size:18px}h3{font-size:14px}.hide-mobile{overflow:auto}@media(max-width:600px){.wrap{padding:14px 10px}.top{align-items:flex-start}.panel{padding:13px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><button id="logout" class="btn hidden">خروج</button></header>
+<section id="auth" class="panel">
+<h2>ورود یا ساخت حساب CUTCARD</h2><p class="muted">برای ورود به پنل آرایشگاه یا مدیریت کل، با ایمیل خودت وارد شو. برای حساب جدید ثبت‌نام کن.</p>
+<div class="grid"><label class="label">ایمیل<input id="email" class="field" type="email" autocomplete="email"></label><label class="label">رمز عبور<input id="password" class="field" type="password" autocomplete="current-password"></label></div>
+<button id="signin" class="btn primary">ورود</button><button id="signup" class="btn">ساخت حساب جدید</button><p id="authmsg" class="muted"></p>
+</section>
+<section id="app" class="hidden">
+<div class="panel"><div class="tabs"><button class="btn active" data-view="shops" id="shopsTab">آرایشگاه‌ها</button><button class="btn" data-view="customers" id="customersTab">مشتری‌ها و مهرها</button></div><p id="who" class="muted"></p></div>
+<section id="shopsView">
+<div id="createShopBox" class="panel hidden"><h3>ساخت آرایشگاه و اتصال حساب آرایشگر</h3><div class="grid">
+<label class="label">نام آرایشگاه<input id="shopName" class="field"></label><label class="label">نام مدیر<input id="manager" class="field"></label><label class="label">شماره تماس<input id="phone" class="field"></label><label class="label">ایمیل حساب آرایشگر<input id="barberEmail" class="field" type="email"></label>
+<label class="label">مدت اشتراک<select id="months" class="field"><option value="1">۱ ماه</option><option value="2">۲ ماه</option><option value="3">۳ ماه</option><option value="6">۶ ماه</option><option value="12">۱۲ ماه</option></select></label><label class="label">قیمت (تومان)<input id="price" class="field" type="number" value="199000"></label></div><button id="createShop" class="btn primary">ساخت آرایشگاه</button></div>
+<div class="panel"><h3>فهرست آرایشگاه‌ها</h3><div class="hide-mobile"><table><thead><tr><th>نام</th><th>پلن</th><th>انقضا</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="shopRows"></tbody></table></div><p id="shopMsg" class="muted"></p></div>
+</section>
+<section id="customersView" class="hidden">
+<div class="panel"><h3 id="selectedShopName">آرایشگاه انتخاب‌شده</h3><div class="grid"><label class="label">تعداد مهر جایزه<input id="goal" class="field" type="number" min="2" max="30" value="10"></label><label class="label">مهر هر مراجعه<input id="perVisit" class="field" type="number" min="1" max="5" value="1"></label><label class="label">عنوان جایزه<input id="reward" class="field" value="یک اصلاح رایگان"></label></div><button id="saveSettings" class="btn">ذخیره تنظیمات</button></div>
+<div class="panel"><h3>افزودن مشتری</h3><div class="grid"><label class="label">نام مشتری<input id="customerName" class="field"></label><label class="label">موبایل (اختیاری)<input id="customerPhone" class="field"></label></div><button id="addCustomer" class="btn primary">ساخت کارت و QR</button></div>
+<div class="panel"><h3>مشتری‌ها</h3><div class="hide-mobile"><table><thead><tr><th>نام</th><th>موبایل</th><th>مهر</th><th>کارت</th><th>عملیات</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
+<div id="qrPanel" class="panel hidden"><h3>QR اختصاصی مشتری</h3><div class="grid"><div><img id="qrImage" class="qr"><p id="qrLabel" class="muted"></p><button id="copyQr" class="btn">کپی لینک کارت</button></div><div id="previewCard" class="card"></div></div></div>
+</section></section>
+<section id="publicCard" class="hidden panel"><h2>کارت وفاداری CUTCARD</h2><div id="publicCardBody" class="muted">در حال دریافت اطلاعات کارت...</div></section>
+<p id="globalMsg" class="muted"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://pmyxvzpbcckdiryqdmfy.supabase.co';
+const SUPABASE_KEY='sb_publishable_1wT15MvFFVQ6wmXcpyAbWg_FPgvbTXx';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);let currentUser=null,isAdmin=false,selectedShop=null,shops=[];
+function msg(t,err=false){$('globalMsg').textContent=t;$('globalMsg').className=err?'muted error':'muted'}
+function fail(e){msg(e?.message||String(e),true)}
+async function call(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
+async function load(){
+ const {data:{user},error}=await sb.auth.getUser();if(error)throw error;currentUser=user;
+ if(!user){$('auth').classList.remove('hidden');$('app').classList.add('hidden');$('logout').classList.add('hidden');return}
+ $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');
+ isAdmin=await call('is_super_admin');$('who').textContent='حساب: '+user.email+' · نقش: '+(isAdmin?'مدیر کل':'آرایشگر');
+ $('createShopBox').classList.toggle('hidden',!isAdmin);$('shopsTab').classList.toggle('hidden',!isAdmin);
+ await loadShops();
+}
+async function loadShops(){
+ const {data,error}=await sb.from('shops').select('id,name,manager_name,phone,plan_months,price,is_active,expires_at,stamp_goal,stamps_per_visit,reward_title').order('created_at',{ascending:false});
+ if(error)throw error;shops=data||[];if(!isAdmin&&shops.length===0){$('shopRows').innerHTML='';$('shopMsg').textContent='هنوز آرایشگاهی به این حساب اختصاص داده نشده است.';return}
+ $('shopRows').innerHTML=shops.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.plan_months+' ماه</td><td>'+new Date(s.expires_at).toLocaleDateString('fa-IR')+'</td><td>'+(s.is_active?'فعال':'تعلیق')+'</td><td><button class="btn" data-open="'+s.id+'">مدیریت</button>'+(isAdmin?'<button class="btn" data-toggle="'+s.id+'">'+(s.is_active?'تعلیق':'فعال‌سازی')+'</button><button class="btn" data-renew="'+s.id+'">تمدید</button>':'')+'</td></tr>').join('');
+ $('shopRows').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openShop(b.dataset.open));
+ $('shopRows').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{try{await call('set_shop_status',{p_shop_id:b.dataset.toggle,p_active:!shops.find(s=>s.id===b.dataset.toggle).is_active});await loadShops()}catch(e){fail(e)}});
+ $('shopRows').querySelectorAll('[data-renew]').forEach(b=>b.onclick=async()=>{let m=Number(prompt('مدت تمدید: ۱، ۲، ۳، ۶ یا ۱۲ ماه'));if(![1,2,3,6,12].includes(m))return;let p=Number(prompt('مبلغ تمدید به تومان','199000'));try{await call('renew_shop',{p_shop_id:b.dataset.renew,p_months:m,p_price:p});await loadShops()}catch(e){fail(e)}});
+}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function openShop(id){selectedShop=shops.find(s=>s.id===id);if(!selectedShop)return;$('shopsView').classList.add('hidden');$('customersView').classList.remove('hidden');$('customersTab').classList.add('active');$('shopsTab').classList.remove('active');$('selectedShopName').textContent=selectedShop.name;$('goal').value=selectedShop.stamp_goal;$('perVisit').value=selectedShop.stamps_per_visit;$('reward').value=selectedShop.reward_title;await loadCustomers()}
+async function loadCustomers(){if(!selectedShop)return;const {data,error}=await sb.from('customers').select('id,name,phone,stamps,card_token').eq('shop_id',selectedShop.id).order('created_at');if(error)throw error;$('customerRows').innerHTML=(data||[]).map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.phone||'—')+'</td><td>'+c.stamps+' / '+selectedShop.stamp_goal+'</td><td><button class="btn" data-card="'+c.id+'">QR کارت</button></td><td><button class="btn primary" data-stamp="'+c.id+'">＋ مهر</button></td></tr>').join('');$('customerRows').querySelectorAll('[data-stamp]').forEach(b=>b.onclick=async()=>{try{await call('add_customer_stamp',{p_customer_id:b.dataset.stamp});await loadCustomers()}catch(e){fail(e)}});$('customerRows').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>showQr(data.find(c=>c.id===b.dataset.card)))}
+function showQr(c){let url=location.origin+location.pathname+'?card='+c.card_token;$('qrPanel').classList.remove('hidden');$('qrImage').src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data='+encodeURIComponent(url);$('qrLabel').textContent=c.name+' · '+selectedShop.name;$('copyQr').onclick=async()=>{await navigator.clipboard.writeText(url);msg('لینک کارت کپی شد')};$('previewCard').innerHTML='<b>'+esc(selectedShop.name)+'</b><p>'+esc(c.name)+'</p><h2>'+c.stamps+' / '+selectedShop.stamp_goal+' مهر</h2><p>'+esc(selectedShop.reward_title)+'</p>'}
+$('signin').onclick=async()=>{try{$('authmsg').textContent='در حال ورود...';const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await load()}catch(e){$('authmsg').textContent=e.message}};
+$('signup').onclick=async()=>{try{$('authmsg').textContent='در حال ساخت حساب...';const {data,error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('authmsg').textContent=data.session?'حساب ساخته شد. وارد شدید.':'حساب ساخته شد؛ ایمیل تأیید را بررسی کن، سپس وارد شو.';if(data.session)await load()}catch(e){$('authmsg').textContent=e.message}};
+$('logout').onclick=async()=>{await sb.auth.signOut();await load()};
+$('createShop').onclick=async()=>{try{await call('create_shop',{p_name:$('shopName').value,p_manager:$('manager').value,p_phone:$('phone').value,p_plan_months:Number($('months').value),p_price:Number($('price').value),p_barber_email:$('barberEmail').value.trim()});msg('آرایشگاه ساخته شد و به حساب آرایشگر متصل شد.');await loadShops()}catch(e){fail(e)}};
+$('addCustomer').onclick=async()=>{try{await call('create_customer',{p_shop_id:selectedShop.id,p_name:$('customerName').value,p_phone:$('customerPhone').value||null});$('customerName').value='';$('customerPhone').value='';await loadCustomers();msg('مشتری اضافه شد.')}catch(e){fail(e)}};
+$('saveSettings').onclick=async()=>{try{await call('update_shop_settings',{p_shop_id:selectedShop.id,p_goal:Number($('goal').value),p_per_visit:Number($('perVisit').value),p_reward:$('reward').value});selectedShop.stamp_goal=Number($('goal').value);selectedShop.stamps_per_visit=Number($('perVisit').value);selectedShop.reward_title=$('reward').value;await loadCustomers();msg('تنظیمات ذخیره شد.')}catch(e){fail(e)}};
+$('shopsTab').onclick=()=>{$('shopsView').classList.remove('hidden');$('customersView').classList.add('hidden');$('shopsTab').classList.add('active');$('customersTab').classList.remove('active')};
+$('customersTab').onclick=()=>{if(!selectedShop){msg('ابتدا یک آرایشگاه انتخاب کن.');return}$('shopsView').classList.add('hidden');$('customersView').classList.remove('hidden');$('shopsTab').classList.remove('active');$('customersTab').classList.add('active')};
+$('months').onchange=()=>{$('price').value=({1:199000,2:379000,3:499000,6:899000,12:1790000})[$('months').value]};
+async function publicCard(token){$('publicCard').classList.remove('hidden');$('auth').classList.add('hidden');$('app').classList.add('hidden');try{const card=await call('get_customer_card',{p_token:token});if(!card){$('publicCardBody').textContent='این کارت پیدا نشد یا اشتراک آرایشگاه غیرفعال است.';return}const n=Number(card.stamp_goal)||10;let dots='';for(let i=0;i<n;i++)dots+='<div class="dot '+(i<card.stamps?'done':'')+'">'+(i<card.stamps?'✓':'')+'</div>';$('publicCardBody').innerHTML='<div class="card"><small>CUTCARD MEMBER CARD</small><h2>'+esc(card.shop_name)+'</h2><p>'+esc(card.customer_name)+'</p><h2>'+card.stamps+' / '+n+' مهر</h2><div class="dots">'+dots+'</div><p>'+esc(card.reward_title)+'</p><b>'+card.remaining+' مهر تا جایزه</b></div>'}catch(e){$('publicCardBody').textContent='خطا در دریافت کارت: '+e.message}}
+function boot(){const token=new URLSearchParams(location.search).get('card');if(token){publicCard(token);return}load().catch(fail);sb.auth.onAuthStateChange(()=>{setTimeout(()=>load().catch(fail),0)})}
+boot();
+</script></body></html>
