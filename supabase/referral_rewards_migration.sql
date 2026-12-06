@@ -107,26 +107,6 @@ begin
 end;
 $$;
 
-create or replace function public.consume_referral_thanks(p_token uuid)
-returns integer
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_count integer;
-begin
-  update public.customers
-  set referral_thanks_pending = 0
-  where card_token = p_token
-  returning referral_thanks_pending into v_count;
-
-  -- Return the count atomically from a separate read before clearing it.
-  if not found then return 0; end if;
-  return coalesce(v_count,0);
-end;
-$$;
-
 -- Replace consume function with an atomic read-and-clear implementation.
 create or replace function public.consume_referral_thanks(p_token uuid)
 returns integer
