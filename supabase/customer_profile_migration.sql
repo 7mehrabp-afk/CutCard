@@ -26,8 +26,8 @@ begin
   end if;
 
   if p_avatar not in (
-    'woman1','woman2','woman3','woman4','girl','boy','youngman','youngwoman',
-    'man','beard','oldman','oldwoman','mafia1','mafia2','mafia3','grandma'
+    'woman1','woman2','woman3','woman4','girl','younggirl','youngwoman','womanbusiness','womanhijab',
+    'boy','youngman','man','beard','oldman','oldwoman','mafia1','mafia2','mafia3','grandma'
   ) then
     raise exception 'invalid_avatar';
   end if;
