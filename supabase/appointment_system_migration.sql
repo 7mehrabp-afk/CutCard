@@ -7,7 +7,7 @@ create table if not exists public.appointment_settings (
   close_time time not null default '21:00',
   slot_minutes integer not null default 15 check (slot_minutes in (15,30,60)),
   working_days smallint[] not null default array[1,2,3,4,5,6]::smallint[],
-  timezone text not null default 'Asia/Tehran',
+  timezone text not null default 'UTC',
   updated_at timestamptz not null default now(),
   constraint appointment_hours_valid check (close_time > open_time)
 );
