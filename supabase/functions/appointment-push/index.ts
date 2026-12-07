@@ -31,17 +31,17 @@ Deno.serve(async (req) => {
   const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const { data: appointment, error: appointmentError } = await sb
     .from("appointments")
-    .select("id,shop_id,service_name,starts_at,status,customers(name),shops(name)")
+    .select("id,shop_id,customer_id,service_name,starts_at,status,customers(name,card_token),shops(name)")
     .eq("id", body.appointment_id).eq("shop_id", body.shop_id).maybeSingle();
   if (appointmentError || !appointment) return json({ error: "Appointment not found" }, 404);
 
   const { data: members, error: memberError } = await sb.from("shop_members").select("user_id").eq("shop_id", body.shop_id);
   if (memberError) return json({ error: memberError.message }, 500);
   const ids = [...new Set((members ?? []).map((m: { user_id: string }) => m.user_id))];
-  if (!ids.length) return json({ sent: 0 });
-
-  const { data: subscriptions, error: subError } = await sb.from("push_subscriptions")
-    .select("id,user_id,endpoint,subscription").eq("shop_id", body.shop_id).in("user_id", ids);
+  const { data: subscriptions, error: subError } = ids.length
+    ? await sb.from("push_subscriptions").select("id,user_id,endpoint,subscription")
+        .eq("shop_id", body.shop_id).in("user_id", ids)
+    : { data: [], error: null };
   if (subError) return json({ error: subError.message }, 500);
 
   const customer = Array.isArray(appointment.customers) ? appointment.customers[0] : appointment.customers;
@@ -69,6 +69,36 @@ Deno.serve(async (req) => {
         await sb.from("push_subscriptions").delete().eq("id", sub.id);
         removed++;
       } else console.error("Web push send failed", error);
+    }
+  }
+
+  // QR-card customer receives confirmation and scheduled reminder pushes.
+  if (body.event_type === "confirmed" || body.event_type === "reminder") {
+    const { data: customerSubs, error: customerSubError } = await sb
+      .from("customer_push_subscriptions")
+      .select("id,endpoint,subscription")
+      .eq("shop_id", body.shop_id)
+      .eq("customer_id", appointment.customer_id);
+    if (customerSubError) return json({ error: customerSubError.message }, 500);
+    const customerMessage = body.event_type === "confirmed"
+      ? { title: "نوبتت تأیید شد", body: `نوبت ${appointment.service_name} برای ${when} تأیید شد.` }
+      : { title: "یادآوری نوبت شما", body: `تا ۱۵ دقیقه دیگر نوبت ${appointment.service_name} داری.` };
+    for (const sub of customerSubs ?? []) {
+      try {
+        await webpush.sendNotification(sub.subscription, JSON.stringify({
+          title: customerMessage.title,
+          body: `${shop?.name ? shop.name + " · " : ""}${customerMessage.body}`,
+          tag: `cutcard-customer-${body.event_type}-${appointment.id}`,
+          url: "./cloud.html?card=" + encodeURIComponent(customer?.card_token ?? ""),
+        }));
+        sent++;
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await sb.from("customer_push_subscriptions").delete().eq("id", sub.id);
+          removed++;
+        } else console.error("Customer web push send failed", error);
+      }
     }
   }
   return json({ sent, removed });
