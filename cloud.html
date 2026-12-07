@@ -548,7 +548,8 @@ const NOTIFICATION_TEMPLATE_DEFAULTS=[
 {template_key:'customer_local_confirmed',label:'اعلان داخل برنامه: تأیید نوبت مشتری',title:'درخواستت تأیید شد!',body:'آرایشگرت منتظرته 😉 {{date_time}} · {{service_name}}'},
 {template_key:'customer_local_reminder',label:'اعلان داخل برنامه: یادآوری نوبت مشتری',title:'یادآوری نوبت شما',body:'تا ۱۵ دقیقه دیگر نوبت {{service_name}} داری.'}
 ];
-function showNotificationVariables(value){return String(value??'').replace(/\\{\\{\\s*customer_name\\s*\\}\\}|\\{customer_name\\}|\\bcustomer_name\\b/g,'«نام مشتری»').replace(/\\{\\{\\s*service_name\\s*\\}\\}|\\{service_name\\}|\\bservice_name\\b/g,'«نوع خدمت»').replace(/\\{\\{\\s*date_time\\s*\\}\\}|\\{date_time\\}|\\bdate_time\\b/g,'«تاریخ و ساعت»').replace(/\\{\\{\\s*shop_name\\s*\\}\\}|\\{shop_name\\}|\\bshop_name\\b/g,'«نام سالن»')}
+function replaceNotificationToken(value,key,label){return String(value??'').split('{{'+key+'}}').join(label).split('{{ '+key+' }}').join(label).split('{'+key+'}').join(label).split(key).join(label)}
+function showNotificationVariables(value){let out=String(value??'');out=replaceNotificationToken(out,'customer_name','«نام مشتری»');out=replaceNotificationToken(out,'service_name','«نوع خدمت»');out=replaceNotificationToken(out,'date_time','«تاریخ و ساعت»');out=replaceNotificationToken(out,'shop_name','«نام سالن»');return out}
 function saveNotificationVariables(value){return String(value??'').replaceAll('«نام مشتری»','{{customer_name}}').replaceAll('«نوع خدمت»','{{service_name}}').replaceAll('«تاریخ و ساعت»','{{date_time}}').replaceAll('«نام سالن»','{{shop_name}}')}
 async function loadNotificationTemplates(){
  if(!isAdmin)return;
