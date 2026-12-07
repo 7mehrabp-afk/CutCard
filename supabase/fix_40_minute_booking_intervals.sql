@@ -1,19 +1,18 @@
--- CUTCARD: enforce 40-minute booking start intervals.
+-- CUTCARD: enforce 30-minute booking start intervals.
 -- Run this once in Supabase SQL Editor.
+
+-- Normalize existing rows before adding the stricter constraint.
+update public.appointment_settings
+set slot_minutes = 30,
+    updated_at = now()
+where slot_minutes is distinct from 30;
 
 alter table public.appointment_settings
   drop constraint if exists appointment_settings_slot_minutes_check;
 
 alter table public.appointment_settings
   add constraint appointment_settings_slot_minutes_check
-  check (slot_minutes = 40);
-
--- Move every existing shop to the new 40-minute interval while preserving
--- opening hours, closing hours, working days and timezone.
-update public.appointment_settings
-set slot_minutes = 40,
-    updated_at = now()
-where slot_minutes <> 40;
+  check (slot_minutes = 30);
 
 create or replace function public.save_appointment_settings(
   p_shop_id uuid,
@@ -40,7 +39,7 @@ begin
     raise exception 'invalid_working_hours';
   end if;
 
-  if p_slot_minutes <> 40 then
+  if p_slot_minutes <> 30 then
     raise exception 'invalid_slot_interval';
   end if;
 
@@ -61,12 +60,12 @@ begin
     shop_id, open_time, close_time, slot_minutes, working_days, timezone, updated_at
   )
   values (
-    p_shop_id, p_open_time, p_close_time, 40, p_working_days, p_timezone, now()
+    p_shop_id, p_open_time, p_close_time, 30, p_working_days, p_timezone, now()
   )
   on conflict (shop_id) do update set
     open_time = excluded.open_time,
     close_time = excluded.close_time,
-    slot_minutes = 40,
+    slot_minutes = 30,
     working_days = excluded.working_days,
     timezone = excluded.timezone,
     updated_at = now();
