@@ -611,7 +611,7 @@ async function notifyAppointment(title,body,tag){
  try{
   if('Notification' in window&&Notification.permission==='granted'){
    const reg='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration():null;
-   if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag,icon:'./icon-192.png',data:{url:location.href},renotify:false});
+   if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag,icon:'./icon-192.png',dir:'rtl',lang:'fa',data:{url:location.href},renotify:false});
    else new Notification(title,{body,tag});
   }else if($('globalMsg'))msg(title+' · '+body);
  }catch(e){console.warn('Appointment notification unavailable',e)}
@@ -931,7 +931,7 @@ async function getClientNotificationMessage(key,fallback,vars={}){
  try{
   if(!clientNotificationTemplateCache){const {data,error}=await sb.from('notification_templates').select('template_key,title,body');clientNotificationTemplateCache=new Map(error?[]:(data||[]).map(x=>[x.template_key,x]));}
   const saved=clientNotificationTemplateCache.get(key),source=saved||fallback;
-  const fill=value=>{let out=String(value);for(const [key,val] of Object.entries({customer_name:vars.customer_name||'مشتری',service_name:vars.service_name||'خدمت',date_time:vars.date_time||'',shop_name:vars.shop_name||''})){out=out.replaceAll('{{'+key+'}}',val).replaceAll('{{ '+key+' }}',val).replaceAll('{'+key+'}',val).replace(new RegExp('\\\\b'+key+'\\\\b','g'),val)}return out};
+  const fill=value=>{let out=String(value);for(const [key,val] of Object.entries({customer_name:vars.customer_name||'مشتری',service_name:vars.service_name||'خدمت',date_time:vars.date_time||'',shop_name:vars.shop_name||''})){out=out.replaceAll('{{'+key+'}}',val).replaceAll('{{ '+key+' }}',val).replaceAll('{'+key+'}',val).replace(new RegExp('\\b'+key+'\\b','g'),val)}return out};
   return {title:fill(source.title),body:fill(source.body)};
  }catch(e){console.warn('Notification template lookup failed',e);return fallback}
 }
