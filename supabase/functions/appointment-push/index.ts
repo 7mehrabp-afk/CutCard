@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     const fill = (value: string) => {
       let output = String(value);
       for (const [key, replacement] of Object.entries(variables)) {
-        output = output.replaceAll(`{{${key}}}`, replacement).replaceAll(`{{ ${key} }}`, replacement).replaceAll(`{${key}}`, replacement).replace(new RegExp(`\\\\b${key}\\\\b`, "g"), replacement);
+        output = output.replaceAll(`{{${key}}}`, replacement).replaceAll(`{{ ${key} }}`, replacement).replaceAll(`{${key}}`, replacement).replace(new RegExp(`\\b${key}\\b`, "g"), replacement);
       }
       return output;
     };
