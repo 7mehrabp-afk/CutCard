@@ -60,13 +60,13 @@ Deno.serve(async (req) => {
   const makeMessage = (key: string, fallback: { title: string; body: string }) => {
     const saved = templateMap.get(key) as { title: string; body: string } | undefined;
     const source = saved ?? fallback;
-    const fill = (value: string) => value.replace(/\\{\\{(customer_name|service_name|date_time|shop_name)\\}\\}/g, (_match, name: string) => variables[name] ?? "");
+    const fill = (value: string) => value.replaceAll("{{customer_name}}", variables.customer_name).replaceAll("{{service_name}}", variables.service_name).replaceAll("{{date_time}}", variables.date_time).replaceAll("{{shop_name}}", variables.shop_name);
     return { title: fill(source.title), body: fill(source.body) };
   };
   const messages: Record<string, { title: string; body: string }> = {
-    new_request: makeMessage("barber_new_request", { title: "درخواست نوبت جدید", body: "${variables.customer_name} برای ${variables.service_name} درخواست نوبت داده است." }),
-    confirmed: makeMessage("barber_confirmed", { title: "نوبت ثبت شد", body: "نوبت ${variables.customer_name} برای ${when} تأیید شد." }),
-    reminder: makeMessage("barber_reminder", { title: "یادآوری نوبت", body: "نوبت ${variables.customer_name} برای ${when} نزدیک است." }),
+    new_request: makeMessage("barber_new_request", { title: "درخواست نوبت جدید", body: "{{customer_name}} برای {{service_name}} درخواست نوبت داده است." }),
+    confirmed: makeMessage("barber_confirmed", { title: "نوبت ثبت شد", body: "نوبت {{customer_name}} برای {{date_time}} تأیید شد." }),
+    reminder: makeMessage("barber_reminder", { title: "یادآوری نوبت", body: "نوبت {{customer_name}} برای {{date_time}} نزدیک است." }),
   };
   webpush.setVapidDetails(subject, publicKey, privateKey);
   let sent = 0, removed = 0;
