@@ -81,13 +81,13 @@ Deno.serve(async (req) => {
       .eq("customer_id", appointment.customer_id);
     if (customerSubError) return json({ error: customerSubError.message }, 500);
     const customerMessage = body.event_type === "confirmed"
-      ? { title: "نوبتت تأیید شد", body: `نوبت ${appointment.service_name} برای ${when} تأیید شد.` }
-      : { title: "یادآوری نوبت شما", body: `تا ۱۵ دقیقه دیگر نوبت ${appointment.service_name} داری.` };
+      ? { title: "نوبتت تأیید شد ✂️", body: "درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉" }
+      : { title: "یادآوری نوبت ✂️", body: "حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎" };
     for (const sub of customerSubs ?? []) {
       try {
         await webpush.sendNotification(sub.subscription, JSON.stringify({
           title: customerMessage.title,
-          body: `${shop?.name ? shop.name + " · " : ""}${customerMessage.body}`,
+          body: customerMessage.body,
           tag: `cutcard-customer-${body.event_type}-${appointment.id}`,
           url: "./cloud.html?card=" + encodeURIComponent(customer?.card_token ?? ""),
         }));
