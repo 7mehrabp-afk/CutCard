@@ -17,10 +17,10 @@ drop policy if exists "push subscriptions read own" on public.push_subscriptions
 create policy "push subscriptions read own" on public.push_subscriptions for select to authenticated using(user_id=auth.uid());
 drop policy if exists "push subscriptions insert own shop" on public.push_subscriptions;
 create policy "push subscriptions insert own shop" on public.push_subscriptions for insert to authenticated
-with check(user_id=auth.uid() and exists(select 1 from public.shop_members sm where sm.shop_id=push_subscriptions.shop_id and sm.user_id=auth.uid()));
+with check(user_id=auth.uid() and (public.is_super_admin() or exists(select 1 from public.shop_members sm where sm.shop_id=push_subscriptions.shop_id and sm.user_id=auth.uid())));
 drop policy if exists "push subscriptions update own" on public.push_subscriptions;
 create policy "push subscriptions update own" on public.push_subscriptions for update to authenticated
-using(user_id=auth.uid()) with check(user_id=auth.uid() and exists(select 1 from public.shop_members sm where sm.shop_id=push_subscriptions.shop_id and sm.user_id=auth.uid()));
+using(user_id=auth.uid()) with check(user_id=auth.uid() and (public.is_super_admin() or exists(select 1 from public.shop_members sm where sm.shop_id=push_subscriptions.shop_id and sm.user_id=auth.uid())));
 drop policy if exists "push subscriptions delete own" on public.push_subscriptions;
 create policy "push subscriptions delete own" on public.push_subscriptions for delete to authenticated using(user_id=auth.uid());
 grant select,insert,update,delete on public.push_subscriptions to authenticated;
