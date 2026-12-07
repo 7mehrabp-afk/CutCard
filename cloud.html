@@ -251,6 +251,39 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 .sound-choice.active{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 15%,transparent)!important;color:var(--text)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 13%,transparent)}
 .sound-choice:active{transform:scale(.96)}
 @media(max-width:700px){.sound-picker{margin:8px auto 16px;gap:7px;padding:9px 10px}.sound-choice{padding:7px 10px!important}}
+
+/* CUTCARD signature pass — visual-only card refinement */
+.member-card{padding:25px 23px 21px;border-radius:28px;border:1px solid color-mix(in srgb,var(--mc-gold) 82%,#fff 8%);background:radial-gradient(ellipse at 92% 8%,color-mix(in srgb,var(--mc-gold) 25%,transparent),transparent 38%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--mc-accent) 15%,transparent),transparent 42%),linear-gradient(132deg,var(--mc-a) 0%,var(--mc-b) 58%,#090c0e 100%);box-shadow:0 28px 75px #0009,0 1px 0 #ffffff20 inset,0 -1px 0 #0008 inset}
+.member-card:before{inset:7px;border:1px solid color-mix(in srgb,var(--mc-gold) 23%,#ffffff08);border-radius:21px;box-shadow:0 0 0 1px #0002 inset}
+.member-card:after{content:'✦';position:absolute;z-index:0;right:-15px;top:76px;font-size:174px;line-height:1;color:var(--mc-gold);opacity:.045;transform:rotate(12deg);pointer-events:none}
+.member-card-head{padding-bottom:13px;border-bottom:1px solid #ffffff13}
+.member-brand{font-size:21px;letter-spacing:4px;background:linear-gradient(110deg,#fff3d4 5%,var(--mc-gold) 48%,#fff0c7 85%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.member-caption{letter-spacing:2.5px}
+.member-chip{padding:7px 12px;border-color:color-mix(in srgb,var(--mc-gold) 60%,transparent);background:linear-gradient(145deg,#ffffff12,#0003);box-shadow:0 2px 12px #0003}
+.member-shop{margin:19px 0 15px;font-size:20px;letter-spacing:.15px}
+.member-shop span{display:inline-flex;align-items:center;gap:6px;width:max-content;margin-bottom:5px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--mc-gold) 35%,transparent);border-radius:99px;color:var(--mc-gold);background:#0002;font-size:8px;letter-spacing:2.2px}
+.member-identity{padding:14px 0 18px;border-top:1px solid #ffffff20;border-bottom:1px solid #ffffff20}
+.member-avatar{width:58px;height:58px;flex-basis:58px;border-radius:18px;border:1px solid color-mix(in srgb,var(--mc-accent) 85%,#fff 10%);box-shadow:0 0 0 3px #ffffff0a,0 8px 20px #0006}
+.member-person strong{font-size:16px;letter-spacing:.1px}
+.member-tier{min-width:70px;padding:8px 11px;border-radius:14px;background:linear-gradient(145deg,#ffffff12,#0004);box-shadow:0 4px 14px #0002}
+.member-progress-head{margin:21px 0 10px}
+.member-progress-head strong{font-size:29px;letter-spacing:-.7px}
+.member-overline{letter-spacing:2.4px}
+.member-left{padding:5px 9px;border-radius:99px;background:#ffffff0b;border:1px solid #ffffff10;font-size:9px}
+.member-progress{height:8px;background:#0005;border:1px solid #ffffff13;box-shadow:0 1px 3px #0005 inset}
+.member-progress span{box-shadow:0 0 14px color-mix(in srgb,var(--mc-gold) 75%,transparent),0 1px 0 #ffffff70 inset}
+.member-stamps{gap:10px;margin:19px 0 20px}
+.lux-stamp{max-width:49px;border-radius:14px;border:1px solid color-mix(in srgb,var(--stamp-accent) 48%,#ffffff18);background:linear-gradient(145deg,#ffffff0b,#0004);box-shadow:0 3px 8px #0003 inset,0 2px 5px #0002}
+.lux-stamp span{font-size:19px;color:var(--mc-gold);text-shadow:0 1px 7px #0008}
+.lux-stamp.is-filled{background:linear-gradient(145deg,#fff0c2,var(--stamp-accent) 48%,#9b7138);border-color:#f5d99a;box-shadow:0 4px 15px color-mix(in srgb,var(--stamp-accent) 42%,transparent),0 1px 0 #ffffffa8 inset}
+.lux-stamp.is-filled span{color:#241b0e;text-shadow:0 1px 0 #fff6}
+.member-card-foot{padding-top:15px;border-top:1px solid #ffffff20}
+.member-card-foot>div:first-child{padding:9px 12px;border-radius:13px;background:#ffffff09;border:1px solid #ffffff10}
+.member-card-foot strong{font-size:13px}
+.member-completed strong{font-size:20px;text-shadow:0 0 16px color-mix(in srgb,var(--mc-gold) 35%,transparent)}
+.member-unlocked{border-radius:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--mc-gold) 20%,transparent),#ffffff08);box-shadow:0 5px 18px #0003}
+.member-card-note{padding:0 5px}
+@media(max-width:420px){.member-card{padding:21px 16px 17px;border-radius:24px}.member-card:before{inset:6px;border-radius:18px}.member-brand{font-size:19px}.member-shop{font-size:18px;margin:17px 0 13px}.member-stamps{gap:7px}.lux-stamp{max-width:44px;border-radius:12px}.member-avatar{width:53px;height:53px;flex-basis:53px}.member-tier{min-width:62px;padding:6px 7px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header><div class="sound-picker" role="group" aria-label="انتخاب صدای کلیک"><span class="sound-picker-label">صدای کلیک</span><button type="button" class="sound-choice" data-sound-choice="crystal" aria-pressed="false">کریستال</button><button type="button" class="sound-choice" data-sound-choice="soft" aria-pressed="false">نرم</button><button type="button" class="sound-choice" data-sound-choice="pulse" aria-pressed="false">مدرن</button></div>
