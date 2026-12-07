@@ -544,6 +544,7 @@ function jalaliDateParts(date){const p=jalaliDateFmt.formatToParts(date),o={};p.
 function jalaliMonthStart(year,month){const d=new Date(year+621,0,1);for(let i=0;i<390;i++){const x=new Date(d);x.setDate(d.getDate()+i);const p=jalaliDateParts(x);if(p.year===year&&p.month===month&&p.day===1)return x}return new Date()}
 function jalaliDateLabel(date){return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(date)}
 function attachJalaliPicker(inputId,displayId,calendarId){
+ const faNumber=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
  const input=$(inputId),display=$(displayId),cal=$(calendarId);
  if(!input||!display||!cal)return;
  let view=jalaliDateParts(new Date());
@@ -551,8 +552,8 @@ function attachJalaliPicker(inputId,displayId,calendarId){
   const first=jalaliMonthStart(view.year,view.month),offset=(first.getDay()+1)%7,gridStart=new Date(first);
   gridStart.setDate(first.getDate()-offset);
   const monthName=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long'}).format(first);
-  let html='<div class="jalali-calendar-head"><button type="button" data-jump="-1">ماه قبل</button><b>'+monthName+' '+fa(view.year)+'</b><button type="button" data-jump="1">ماه بعد</button></div><div class="jalali-calendar-grid"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>';
-  for(let i=0;i<42;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);const p=jalaliDateParts(d),iso=localDateValue(d),same=p.year===view.year&&p.month===view.month,sel=iso===input.value;html+='<button type="button" data-date="'+iso+'" class="'+(same?'':'muted')+' '+(sel?'selected':'')+'" '+((input.min&&iso<input.min)||(input.max&&iso>input.max)?'disabled':'')+'>'+fa(p.day)+'</button>'}
+  let html='<div class="jalali-calendar-head"><button type="button" data-jump="-1">ماه قبل</button><b>'+monthName+' '+faNumber(view.year)+'</b><button type="button" data-jump="1">ماه بعد</button></div><div class="jalali-calendar-grid"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>';
+  for(let i=0;i<42;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);const p=jalaliDateParts(d),iso=localDateValue(d),same=p.year===view.year&&p.month===view.month,sel=iso===input.value;html+='<button type="button" data-date="'+iso+'" class="'+(same?'':'muted')+' '+(sel?'selected':'')+'" '+((input.min&&iso<input.min)||(input.max&&iso>input.max)?'disabled':'')+'>'+faNumber(p.day)+'</button>'}
   cal.innerHTML=html+'</div>';
  };
  if(display.dataset.pickerReady)return;
