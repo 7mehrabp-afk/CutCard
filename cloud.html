@@ -393,8 +393,10 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <label class="label">یادداشت مشتری (در صورت نیاز)<textarea id="bookingCustomerNote" class="field" rows="2" placeholder="مثلاً اصلاح مو و ریش"></textarea></label>
 <label class="label">یادداشت خصوصی آرایشگر<textarea id="bookingInternalNote" class="field" rows="2" placeholder="مثلاً فید پایین، بالای مو کوتاه نشود"></textarea></label>
 <button id="createBarberAppointment" class="btn primary">ثبت و تأیید نوبت</button><span id="bookingCreateMsg" class="muted"></span></div>
-<div class="appointment-list-head"><h4>برنامه نوبت‌ها</h4><div class="appointment-list-controls"><input id="appointmentListDate" type="hidden"><span class="jalali-picker" id="appointmentListDatePicker"><button type="button" class="field jalali-picker-trigger" id="appointmentListDateDisplay" aria-label="انتخاب تاریخ شمسی برنامه نوبت‌ها">انتخاب تاریخ شمسی</button><div class="jalali-calendar" id="appointmentListDateCalendar" hidden></div></span><button id="refreshAppointments" class="btn">تازه‌سازی</button></div></div>
-<div id="appointmentRows"><p class="muted">برای نمایش نوبت‌ها، آرایشگاه را انتخاب کن.</p></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button id="toggleAppointmentLogs" class="btn">گزارش فعالیت‌ها</button></div><div id="appointmentLogsPanel" class="panel hidden" style="margin-top:12px"><h3>گزارش فعالیت‌های سالن</h3><p class="muted">۱۰ اقدام آخر؛ جدیدترین مورد اول نمایش داده می‌شود.</p><div id="appointmentLogsRows"></div></div>
+<div class="appointment-list-head"><h4>مدیریت برنامه نوبت‌ها</h4><div class="appointment-list-controls"><input id="appointmentListDate" type="hidden"><span class="jalali-picker" id="appointmentListDatePicker"><button type="button" class="field jalali-picker-trigger" id="appointmentListDateDisplay" aria-label="انتخاب تاریخ شمسی برنامه نوبت‌ها">انتخاب تاریخ شمسی</button><div class="jalali-calendar" id="appointmentListDateCalendar" hidden></div></span><button id="refreshAppointments" class="btn">تازه‌سازی</button></div></div>
+<div class="tabs" style="margin:10px 0"><button id="appointmentRequestsTab" class="btn active">درخواست‌ها و تغییر وضعیت</button><button id="appointmentConfirmedTab" class="btn">نوبت‌های تأییدشده</button></div>
+<div id="appointmentRequestsView"><p class="muted" style="margin:0 0 10px">درخواست‌های تازه و وضعیت نوبت‌ها اینجا نمایش داده می‌شوند.</p><div id="appointmentRows"><p class="muted">برای نمایش نوبت‌ها، آرایشگاه را انتخاب کن.</p></div></div>
+<div id="appointmentConfirmedView" class="hidden"><h4 style="margin:8px 0">نوبت‌های تأییدشده</h4><p class="muted">اینجا می‌تونی نوبت‌هایی رو که برای مشتری‌ها قطعی کردی، همراه با تاریخ و ساعت دقیقشون ببینی.</p><div id="confirmedAppointmentRows"><p class="muted">هنوز نوبت تأییدشده‌ای برای این روز وجود ندارد.</p></div></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button id="toggleAppointmentLogs" class="btn">گزارش فعالیت‌ها</button></div><div id="appointmentLogsPanel" class="panel hidden" style="margin-top:12px"><h3>گزارش فعالیت‌های سالن</h3><p class="muted">۱۰ اقدام آخر؛ جدیدترین مورد اول نمایش داده می‌شود.</p><div id="appointmentLogsRows"></div></div>
 </div></section>
 <section id="customersView" class="hidden">
 <div id="barberProfilePanel" class="panel hidden"><h3>پروفایل شخصی آرایشگر</h3><p class="muted">نام نمایشی و آواتار حساب خودت رو هر زمان خواستی تغییر بده. پروفایل مشتری‌ها بعد از ثبت اولیه همچنان فقط یک‌بار قابل تنظیمه.</p><div class="grid"><label class="label">نام نمایشی<input id="barberDisplayName" class="field" maxlength="40" placeholder="نامی که نمایش داده می‌شه"></label><label class="label">آواتار<select id="barberAvatar" class="field"></select></label><label class="label">رنگ پروفایل<select id="barberAccent" class="field"><option value="#c49a55">طلایی</option><option value="#87965b">زیتونی</option><option value="#6f9fa1">فیروزه‌ای</option><option value="#a87991">یاسی</option><option value="#7186ad">آبی</option><option value="#bd8060">مسی</option></select></label></div><div style="display:flex;align-items:center;gap:12px;margin:12px 0"><span id="barberAvatarPreview" class="profile-badge" style="width:64px;height:64px"></span><span id="barberProfilePreviewName" class="muted"></span></div><button id="saveBarberProfile" class="btn primary">ذخیره پروفایل من</button><p id="barberProfileMsg" class="muted"></p></div>
@@ -637,21 +639,49 @@ $('createBarberAppointment').onclick=async()=>{
   $('bookingCustomerNote').value='';$('bookingInternalNote').value='';$('bookingCreateMsg').textContent='نوبت ثبت و تأیید شد.';await loadAppointments();await loadBookingSlots();
  }catch(e){$('bookingCreateMsg').textContent='نوبت ثبت نشد: '+e.message;await loadBookingSlots()}finally{b.disabled=false}
 };
-function renderAppointmentRows(rows){
- const list=rows||[],pending=list.filter(x=>x.status==='pending').length,confirmed=list.filter(x=>x.status==='confirmed').length;
- $('appointmentPendingCount').textContent=pending.toLocaleString('fa-IR');$('appointmentConfirmedCount').textContent=confirmed.toLocaleString('fa-IR');$('appointmentTotalCount').textContent=list.length.toLocaleString('fa-IR');
- $('appointmentRows').innerHTML=list.length?list.map(a=>{
-  const actions=a.status==='pending'?'<button class="btn primary" data-appointment-action="confirmed" data-id="'+a.id+'">تأیید نوبت</button><button class="btn" data-appointment-action="cancelled" data-id="'+a.id+'">رد درخواست</button>':a.status==='confirmed'?'<button class="btn" data-appointment-action="completed" data-id="'+a.id+'">انجام شد</button><button class="btn" data-appointment-action="no_show" data-id="'+a.id+'">عدم مراجعه</button><button class="btn" data-appointment-action="cancelled" data-id="'+a.id+'">لغو نوبت</button>':'';
-  return '<article class="appointment-row"><div class="appointment-row-top"><span class="appointment-time">'+fmtAppointmentTime(a.starts_at)+' – '+fmtAppointmentTime(a.ends_at)+'</span><span class="appointment-status '+a.status+'">'+(appointmentStatusLabels[a.status]||a.status)+'</span></div><strong>'+esc(a.customer_name)+'</strong><div class="appointment-meta">'+esc(a.customer_phone||'بدون شماره')+' · '+esc(a.service_name)+' · '+Number(a.duration_minutes)+' دقیقه · '+(a.booking_source==='customer'?'درخواست مشتری':'ثبت آرایشگر')+'</div>'+(a.customer_note?'<div class="appointment-notes"><b>یادداشت مشتری:</b> '+esc(a.customer_note)+'</div>':'')+(a.internal_note?'<div class="appointment-notes"><b>یادداشت خصوصی:</b> '+esc(a.internal_note)+'</div>':'')+'<div class="appointment-actions">'+actions+(a.status!=='cancelled'?'<button class="btn" data-appointment-note="'+a.id+'">یادداشت داخلی</button>':'')+'</div></article>'
- }).join(''):'<div class="appointment-row"><p class="muted">برای این روز نوبتی ثبت نشده است.</p></div>';
- $('appointmentRows').querySelectorAll('[data-appointment-action]').forEach(b=>b.onclick=async()=>{
+let appointmentListMode='requests';
+const recentlyCancelledAppointments=new Map();
+function switchAppointmentListMode(mode){
+ appointmentListMode=mode;
+ $('appointmentRequestsView').classList.toggle('hidden',mode!=='requests');
+ $('appointmentConfirmedView').classList.toggle('hidden',mode!=='confirmed');
+ $('appointmentRequestsTab').classList.toggle('active',mode==='requests');
+ $('appointmentConfirmedTab').classList.toggle('active',mode==='confirmed');
+}
+$('appointmentRequestsTab').onclick=()=>switchAppointmentListMode('requests');
+$('appointmentConfirmedTab').onclick=()=>switchAppointmentListMode('confirmed');
+function bindAppointmentRowActions(container,list){
+ container.querySelectorAll('[data-appointment-action]').forEach(b=>b.onclick=async()=>{
   const action=b.dataset.appointmentAction;if(action==='cancelled'&&!confirm('این نوبت لغو شود؟'))return;b.disabled=true;
-  try{await call('update_shop_appointment',{p_appointment_id:b.dataset.id,p_status:action,p_internal_note:null});await loadAppointments()}catch(e){msg('تغییر وضعیت نوبت انجام نشد: '+e.message,true);b.disabled=false}
+  try{
+   if(action==='cancelled')recentlyCancelledAppointments.set(b.dataset.id,Date.now());
+   await call('update_shop_appointment',{p_appointment_id:b.dataset.id,p_status:action,p_internal_note:null});
+   await loadAppointments();
+   if(action==='cancelled')setTimeout(()=>loadAppointments().catch(()=>{}),5100);
+  }catch(e){if(action==='cancelled')recentlyCancelledAppointments.delete(b.dataset.id);msg('تغییر وضعیت نوبت انجام نشد: '+e.message,true);b.disabled=false}
  });
- $('appointmentRows').querySelectorAll('[data-appointment-note]').forEach(b=>b.onclick=async()=>{
+ container.querySelectorAll('[data-appointment-note]').forEach(b=>b.onclick=async()=>{
   const a=list.find(x=>x.id===b.dataset.appointmentNote);if(!a)return;const note=prompt('یادداشت خصوصی آرایشگر:',a.internal_note||'');if(note===null)return;
   try{await call('update_shop_appointment',{p_appointment_id:a.id,p_status:a.status,p_internal_note:note});await loadAppointments()}catch(e){msg('ذخیره یادداشت انجام نشد: '+e.message,true)}
  });
+}
+function appointmentRowHtml(a){
+ const actions=a.status==='pending'?'<button class="btn primary" data-appointment-action="confirmed" data-id="'+a.id+'">تأیید نوبت</button><button class="btn" data-appointment-action="cancelled" data-id="'+a.id+'">رد درخواست</button>':a.status==='confirmed'?'<button class="btn" data-appointment-action="completed" data-id="'+a.id+'">انجام شد</button><button class="btn" data-appointment-action="no_show" data-id="'+a.id+'">عدم مراجعه</button><button class="btn" data-appointment-action="cancelled" data-id="'+a.id+'">لغو نوبت</button>':'';
+ return '<article class="appointment-row"><div class="appointment-row-top"><span class="appointment-time">'+fmtAppointmentTime(a.starts_at)+' – '+fmtAppointmentTime(a.ends_at)+'</span><span class="appointment-status '+a.status+'">'+(appointmentStatusLabels[a.status]||a.status)+'</span></div><strong>'+esc(a.customer_name)+'</strong><div class="appointment-meta">'+esc(a.customer_phone||'بدون شماره')+' · '+esc(a.service_name)+' · '+Number(a.duration_minutes)+' دقیقه · '+(a.booking_source==='customer'?'درخواست مشتری':'ثبت آرایشگر')+'</div>'+(a.customer_note?'<div class="appointment-notes"><b>یادداشت مشتری:</b> '+esc(a.customer_note)+'</div>':'')+(a.internal_note?'<div class="appointment-notes"><b>یادداشت خصوصی:</b> '+esc(a.internal_note)+'</div>':'')+'<div class="appointment-actions">'+actions+(a.status!=='cancelled'?'<button class="btn" data-appointment-note="'+a.id+'">یادداشت داخلی</button>':'')+'</div></article>';
+}
+function renderAppointmentRows(rows){
+ const list=rows||[],now=Date.now();
+ for(const [id,at] of recentlyCancelledAppointments){if(now-at>5000)recentlyCancelledAppointments.delete(id)}
+ const visible=list.filter(x=>x.status!=='cancelled'||(recentlyCancelledAppointments.has(x.id)&&now-recentlyCancelledAppointments.get(x.id)<=5000));
+ const pending=visible.filter(x=>x.status==='pending').length,confirmed=list.filter(x=>x.status==='confirmed').length;
+ $('appointmentPendingCount').textContent=pending.toLocaleString('fa-IR');$('appointmentConfirmedCount').textContent=confirmed.toLocaleString('fa-IR');$('appointmentTotalCount').textContent=(pending+confirmed+list.filter(x=>['completed','no_show'].includes(x.status)).length).toLocaleString('fa-IR');
+ const requestRows=visible.filter(x=>x.status!=='confirmed');
+ const confirmedRows=list.filter(x=>x.status==='confirmed');
+ const empty='<div class="appointment-row"><p class="muted">برای این روز نوبتی ثبت نشده است.</p></div>';
+ $('appointmentRows').innerHTML=requestRows.length?requestRows.map(appointmentRowHtml).join(''):empty;
+ $('confirmedAppointmentRows').innerHTML=confirmedRows.length?confirmedRows.map(appointmentRowHtml).join(''):'<div class="appointment-row"><p class="muted">برای این روز نوبت تأییدشده‌ای وجود ندارد.</p></div>';
+ bindAppointmentRowActions($('appointmentRows'),requestRows);
+ bindAppointmentRowActions($('confirmedAppointmentRows'),confirmedRows);
 }
 async function loadAppointmentActivityLogs(){const box=$('appointmentLogsRows');if(!box||!selectedShop)return;try{const rows=await call('get_shop_appointment_logs',{p_shop_id:selectedShop.id});box.innerHTML=rows?.length?rows.slice(0,10).map(x=>'<article class="appointment-row"><div class="appointment-row-top"><b>'+(x.action==='confirmed'?'تأیید نوبت':'لغو / رد نوبت')+'</b><span class="muted">'+new Date(x.created_at).toLocaleString('fa-IR')+'</span></div><strong>'+esc(x.customer_name)+'</strong><div class="appointment-meta">'+esc(x.service_name)+' · '+fmtAppointmentDate(x.starts_at)+'</div><div class="appointment-meta">'+(x.actor_type==='customer'?'لغو توسط مشتری':'اقدام توسط آرایشگاه')+'</div></article>').join(''):'<p class="muted">هنوز فعالیتی ثبت نشده است.</p>'}catch(e){box.innerHTML='<p class="muted">گزارش در دسترس نیست: '+esc(e.message)+'</p>'}}
 $('toggleAppointmentLogs').onclick=async()=>{const p=$('appointmentLogsPanel');p.classList.toggle('hidden');if(!p.classList.contains('hidden'))await loadAppointmentActivityLogs()};
