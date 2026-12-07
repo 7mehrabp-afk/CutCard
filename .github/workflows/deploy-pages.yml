@@ -1,4 +1,5 @@
 name: Deploy CUTCARD to GitHub Pages
+# Pages deployment uses the standard upload-pages-artifact output name.
 
 on:
   push:
