@@ -615,7 +615,7 @@ async function notifyAppointment(title,body,tag){
   if('Notification' in window&&Notification.permission==='granted'){
    const reg='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration():null;
    if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag,icon:'./icon-192.png',dir:'rtl',lang:'fa',data:{url:location.href},renotify:false});
-   else new Notification(title,{body,tag});
+   else new Notification(title,{body,tag,dir:'rtl',lang:'fa'});
   }else if($('globalMsg'))msg(title+' · '+body);
  }catch(e){console.warn('Appointment notification unavailable',e)}
 }
