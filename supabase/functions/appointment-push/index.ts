@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const { data: appointment, error: appointmentError } = await sb
     .from("appointments")
-    .select("id,shop_id,customer_id,service_name,starts_at,status,customers(name,card_token),shops(name)")
+    .select("id,shop_id,customer_id,service_name,starts_at,status,booking_source,customers(name,card_token),shops(name)")
     .eq("id", body.appointment_id).eq("shop_id", body.shop_id).maybeSingle();
   if (appointmentError || !appointment) return json({ error: "Appointment not found" }, 404);
 
@@ -80,8 +80,11 @@ Deno.serve(async (req) => {
       .eq("shop_id", body.shop_id)
       .eq("customer_id", appointment.customer_id);
     if (customerSubError) return json({ error: customerSubError.message }, 500);
+    const barberBooked = appointment.booking_source === "barber";
     const customerMessage = body.event_type === "confirmed"
-      ? { title: "نوبتت تأیید شد ✂️", body: "درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉" }
+      ? barberBooked
+        ? { title: "یه وقت مخصوص برات ثبت شد ✂️💈", body: `آرایشگرت ساعت ${when} رو برات خالی کرده؛ یادت نره خودت رو سر وقت برسونی ✂️💈` }
+        : { title: "نوبتت تأیید شد ✂️", body: "درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉" }
       : { title: "یادآوری نوبت ✂️", body: "حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎" };
     for (const sub of customerSubs ?? []) {
       try {
