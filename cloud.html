@@ -548,8 +548,9 @@ async function registerAppointmentPush(){
  if(error)throw error;
  return true;
 }
-async function requestAppointmentNotifications(target){
+async function requestAppointmentNotifications(target,token=null){
  const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');
+ if(target==='customer'&&el){el.dataset.pushStatus='working';el.textContent='در حال فعال‌سازی اعلان‌های پس‌زمینه...'}
  try{
   if(target==='barber'){
    if(el){el.dataset.pushStatus='working';el.textContent='در حال ثبت اشتراک اعلان‌های پس‌زمینه...'}
@@ -558,10 +559,20 @@ async function requestAppointmentNotifications(target){
    await notifyAppointment('CUTCARD','اشتراک اعلان‌های پس‌زمینه ثبت شد.','cutcard-push-test');
    return;
   }
-  if(!('Notification' in window))throw new Error('این مرورگر اعلان را پشتیبانی نمی‌کند.');
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('این مرورگر از اعلان پس‌زمینه پشتیبانی نمی‌کند؛ Chrome را به‌روز کن.');
   const permission=await Notification.requestPermission();
-  if(el)el.textContent=permission==='granted'?'اجازه اعلان فعال شد.':'اجازه اعلان داده نشد.';
-  if(permission==='granted')notifyAppointment('CUTCARD','اجازه اعلان فعال شد.','cutcard-notification-test');
+  if(permission!=='granted')throw new Error('اجازه اعلان داده نشد؛ اعلان‌های سایت را در تنظیمات مرورگر مجاز کن.');
+  if(!token)throw new Error('کارت مشتری شناسایی نشد؛ QR کد را دوباره اسکن کن.');
+  const reg=await navigator.serviceWorker.ready;
+  const response=await fetch(SUPABASE_URL+'/functions/v1/appointment-push',{headers:{apikey:SUPABASE_KEY}});
+  if(!response.ok)throw new Error('کلید اعلان از سرور دریافت نشد.');
+  const config=await response.json();if(!config.publicKey)throw new Error('کلید عمومی اعلان تنظیم نشده است.');
+  let subscription=await reg.pushManager.getSubscription();
+  if(!subscription)subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(config.publicKey)});
+  const {error}=await sb.rpc('register_customer_push_subscription',{p_token:token,p_endpoint:subscription.endpoint,p_subscription:subscription.toJSON()});
+  if(error)throw error;
+  if(el){el.dataset.pushStatus='success';el.textContent='اعلان‌های پس‌زمینه این کارت فعال شد؛ تأیید نوبت و یادآوری را حتی بعد از بستن سایت دریافت می‌کنی.'}
+  await notifyAppointment('CUTCARD','اعلان‌های پس‌زمینه کارت مشتری فعال شد.','cutcard-customer-push-test');
  }catch(e){
   if(el){el.dataset.pushStatus='error';el.textContent='ثبت اعلان انجام نشد: '+(e.message||'خطای نامشخص')}
  }
@@ -774,7 +785,7 @@ async function loadPublicAppointmentSlots(token){
 async function renderCustomerAppointmentBooking(token,card){
  const section=document.createElement('section');section.className='public-appointments';section.innerHTML='<div class="dashboard-eyebrow">CUTCARD · ONLINE BOOKING</div><h2>رزرو نوبت آنلاین</h2><p class="muted">ساعت خالی رو انتخاب کن؛ نوبت بعد از تأیید آرایشگر قطعی می‌شه.</p><div id="customerAppointmentForm"><button id="enableCustomerNotifications" class="btn">فعال‌سازی اعلان نوبت</button><div class="grid"><div class="label">تاریخ رزرو<div class="customer-today-date"><span class="customer-today-icon">✦</span><span><b>فقط امروز</b><small id="customerAppointmentTodayLabel">در حال نمایش تاریخ امروز...</small></span><span class="customer-today-pill">امروز</span></div><input id="customerAppointmentDate" type="hidden"></div><label class="label">خدمات<select id="customerAppointmentService" class="field"><option value="اصلاح مو" data-duration="30">اصلاح مو · ۳۰ دقیقه</option><option value="اصلاح ریش" data-duration="15">اصلاح ریش · ۱۵ دقیقه</option><option value="مو و ریش" data-duration="45">مو و ریش · ۴۵ دقیقه</option><option value="رنگ مو" data-duration="90">رنگ مو · ۹۰ دقیقه</option><option value="مشاوره" data-duration="15">مشاوره · ۱۵ دقیقه</option><option value="سایر خدمات" data-duration="30">سایر خدمات · ۳۰ دقیقه</option></select></label><label class="label">مدت زمان<select id="customerAppointmentDuration" class="field"><option value="15">۱۵ دقیقه</option><option value="30" selected>۳۰ دقیقه</option><option value="45">۴۵ دقیقه</option><option value="60">۱ ساعت</option><option value="90">۱ ساعت و نیم</option><option value="120">۲ ساعت</option></select></label></div><div><b style="font-size:12px;color:#e5c27b">ساعت‌های خالی</b><div id="customerAppointmentSlots" class="public-slot-list"><span class="muted">در حال دریافت...</span></div></div><label class="label">توضیح برای آرایشگر (اختیاری)<textarea id="customerAppointmentNote" class="field" rows="2" placeholder="اگر توضیحی درباره خدمات داری بنویس"></textarea></label><button id="sendCustomerAppointment" class="btn primary" style="width:100%">ارسال درخواست نوبت</button><p id="customerAppointmentMsg" class="muted" aria-live="polite"></p></div><p id="customerAppointmentLockMsg" class="muted" hidden></p><div style="border-top:1px solid #ffffff20;margin-top:18px;padding-top:15px"><h3 style="color:#e5c27b">نوبت‌های من</h3><div id="customerAppointmentRows"><p class="muted">در حال دریافت...</p></div><div style="border-top:1px solid #ffffff18;margin-top:16px;padding-top:13px"><h3 style="color:#e5c27b">آخرین تغییرات نوبت‌های من</h3><div id="customerAppointmentLogs"><p class="muted">در حال دریافت...</p></div></div></div>';
  $('publicCardBody').appendChild(section);
- $('enableCustomerNotifications').onclick=()=>requestAppointmentNotifications('customer');
+ $('enableCustomerNotifications').onclick=()=>requestAppointmentNotifications('customer',token);
  const today=localDateValue();$('customerAppointmentDate').value=today;$('customerAppointmentTodayLabel').textContent=jalaliDateLabel(new Date(today+'T12:00:00'));
  $('customerAppointmentDuration').addEventListener('change',()=>loadPublicAppointmentSlots(token));
  $('customerAppointmentService').addEventListener('change',()=>{$('customerAppointmentDuration').value=$('customerAppointmentService').selectedOptions[0]?.dataset.duration||30;loadPublicAppointmentSlots(token)});
