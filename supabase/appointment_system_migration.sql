@@ -54,14 +54,16 @@ declare
   v_day integer;
   v_seconds integer;
 begin
-  if p_duration < 15 or p_duration > 240 then return false; end if;
+  if p_duration < 15 or p_duration > 240 or p_start <= now() then return false; end if;
+  if not exists(select 1 from public.shops s where s.id=p_shop_id and s.is_active
+    and (s.expires_at is null or s.expires_at > now())) then return false; end if;
   select * into v_settings from public.appointment_settings where shop_id=p_shop_id;
   if not found then return false; end if;
   v_local := p_start at time zone v_settings.timezone;
   v_day := extract(dow from v_local)::integer;
   if not (v_day::smallint = any(v_settings.working_days)) then return false; end if;
   if v_local::time < v_settings.open_time then return false; end if;
-  if (v_local::time + make_interval(mins => p_duration)) > v_settings.close_time then return false; end if;
+  if (v_local + make_interval(mins => p_duration)) > (v_local::date + v_settings.close_time) then return false; end if;
   v_seconds := extract(epoch from (v_local::time - v_settings.open_time))::integer;
   if mod(v_seconds, v_settings.slot_minutes * 60) <> 0 then return false; end if;
   return true;
