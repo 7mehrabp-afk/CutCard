@@ -435,9 +435,8 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <section id="publicCard" class="hidden"><div id="publicCardBody" class="muted">در حال دریافت اطلاعات کارت...</div></section>
 <p id="globalMsg" class="muted"></p><div id="deleteCustomerModal" class="hidden" style="position:fixed;inset:0;z-index:100000;background:#000b;place-items:center;padding:20px"><div style="width:min(100%,390px);background:#191d21;border:1px solid #9a7946;border-radius:18px;padding:22px;text-align:center"><div style="font-size:38px">⚠️</div><h3 style="color:#f2d69a">حذف مشتری</h3><p id="deleteCustomerQuestion" style="line-height:2;color:#eee">مطمئنی این مشتری وفادار نیست و می‌خوای حذفش کنی؟</p><p style="font-size:11px;color:#aaa">کارت و سوابق مهرها پاک می‌شود و قابل بازگشت نیست.</p><div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button id="confirmDeleteCustomer" class="btn" style="background:#8d2929;border:0;color:white">آره، حذف کن</button><button id="cancelDeleteCustomer" class="btn">نه، نگهش دار</button></div></div></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')}</script>
 <script>
+async function startCutcard(){
 const SUPABASE_URL='https://pmyxvzpbcckdiryqdmfy.supabase.co';
 const SUPABASE_KEY='sb_publishable_1wT15MvFFVQ6wmXcpyAbWg_FPgvbTXx';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);function applyAppTheme(theme){const allowed=['gold','olive','petrol'];const chosen=allowed.includes(theme)?theme:'gold';document.body.dataset.theme=chosen;document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('active',b.dataset.themeChoice===chosen));try{localStorage.setItem('cutcard_app_theme',chosen)}catch(e){}}document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>applyAppTheme(b.dataset.themeChoice)));let savedAppTheme='gold';try{savedAppTheme=localStorage.getItem('cutcard_app_theme')||'gold'}catch(e){}applyAppTheme(savedAppTheme);
@@ -1059,6 +1058,13 @@ boot();
   if(!control||control.disabled||control.getAttribute('aria-disabled')==='true'||control.closest('[data-silent]'))return;
   playSound(selected);
  },true);
+})();
+}
+</script>
+<script>
+(function(){
+ const load=(src)=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error('بارگذاری ناموفق: '+src));document.head.appendChild(script)});
+ (async()=>{try{try{await load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')}catch(_){await load('https://unpkg.com/@supabase/supabase-js@2')}if(!window.supabase?.createClient)throw new Error('کتابخانه ورود بارگذاری نشد');await startCutcard()}catch(e){const m=document.getElementById('authmsg');if(m)m.textContent='اتصال بخش ورود برقرار نشد. اینترنت را بررسی و صفحه را دوباره بارگذاری کن. ('+e.message+')';const x=document.getElementById('signin'),y=document.getElementById('signup');if(x)x.disabled=true;if(y)y.disabled=true;console.error(e)}})();
 })();
 </script><div id="appointmentConfirmNoteModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="appointmentConfirmNoteTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px">
  <div style="width:min(100%,460px);background:#17191d;border:1px solid #62533a;border-radius:20px;padding:22px;box-shadow:0 24px 80px #0009">
