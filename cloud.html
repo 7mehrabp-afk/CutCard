@@ -386,7 +386,7 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <label><input type="checkbox" class="appointment-workday" value="6"><span>شنبه</span></label><label><input type="checkbox" class="appointment-workday" value="0"><span>یکشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="1"><span>دوشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="2"><span>سه‌شنبه</span></label><label><input type="checkbox" class="appointment-workday" value="3"><span>چهارشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="4"><span>پنجشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="5"><span>جمعه</span></label></div></div><button id="saveAppointmentSettings" class="btn primary">ذخیره ساعت کاری</button><span id="appointmentSettingsMsg" class="muted"></span></details>
 <div class="appointment-compose"><h4>ثبت نوبت توسط آرایشگر</h4><div class="grid">
 <label class="label">مشتری<select id="bookingCustomer" class="field"><option value="">انتخاب مشتری</option></select></label>
-<label class="label">تاریخ نوبت (شمسی)<input id="bookingDate" type="hidden"><span class="jalali-picker" id="bookingDatePicker"><button type="button" class="field jalali-picker-trigger" id="bookingDateDisplay">انتخاب تاریخ شمسی</button><div class="jalali-calendar" id="bookingDateCalendar" hidden></div></span></label>
+<div class="label"><span>تاریخ نوبت (شمسی)</span><input id="bookingDate" type="hidden"><span class="jalali-picker" id="bookingDatePicker"><button type="button" class="field jalali-picker-trigger" id="bookingDateDisplay">انتخاب تاریخ شمسی</button><div class="jalali-calendar" id="bookingDateCalendar" hidden></div></span></div>
 <label class="label">نوع خدمات<select id="bookingService" class="field"><option value="اصلاح مو" data-duration="30">اصلاح مو · ۳۰ دقیقه</option><option value="اصلاح ریش" data-duration="15">اصلاح ریش · ۱۵ دقیقه</option><option value="مو و ریش" data-duration="45">مو و ریش · ۴۵ دقیقه</option><option value="رنگ مو" data-duration="90">رنگ مو · ۹۰ دقیقه</option><option value="مشاوره" data-duration="15">مشاوره · ۱۵ دقیقه</option><option value="سایر خدمات" data-duration="30">سایر خدمات · ۳۰ دقیقه</option></select></label>
 <label class="label">مدت زمان<select id="bookingDuration" class="field"><option value="15">۱۵ دقیقه</option><option value="30" selected>۳۰ دقیقه</option><option value="45">۴۵ دقیقه</option><option value="60">۱ ساعت</option><option value="90">۱ ساعت و نیم</option><option value="120">۲ ساعت</option><option value="180">۳ ساعت</option><option value="240">۴ ساعت</option></select></label>
 <label class="label">ساعت خالی<select id="bookingTime" class="field"><option value="">اول مشتری، تاریخ و خدمات را انتخاب کن</option></select></label>
@@ -555,23 +555,21 @@ function attachJalaliPicker(inputId,displayId,calendarId){
   for(let i=0;i<42;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);const p=jalaliDateParts(d),iso=localDateValue(d),same=p.year===view.year&&p.month===view.month,sel=iso===input.value;html+='<button type="button" data-date="'+iso+'" class="'+(same?'':'muted')+' '+(sel?'selected':'')+'" '+((input.min&&iso<input.min)||(input.max&&iso>input.max)?'disabled':'')+'>'+fa(p.day)+'</button>'}
   cal.innerHTML=html+'</div>';
  };
- if(display.dataset.jalaliBound)return;
- display.dataset.jalaliBound='1';
- document.addEventListener('click',e=>{
-  if(e.target.closest('#'+displayId)){
-   e.preventDefault();e.stopPropagation();
-   const p=input.value?jalaliDateParts(new Date(input.value+'T12:00:00')):jalaliDateParts(new Date());
-   view={year:p.year,month:p.month};render();cal.hidden=!cal.hidden;return;
-  }
-  if(e.target.closest('#'+calendarId)){
-   const jump=e.target.closest('[data-jump]');
-   if(jump){e.preventDefault();e.stopPropagation();view.month+=Number(jump.dataset.jump);if(view.month<1){view.month=12;view.year--}if(view.month>12){view.month=1;view.year++}render();return;}
-   const day=e.target.closest('[data-date]');
-   if(day&&!day.disabled){e.preventDefault();e.stopPropagation();input.value=day.dataset.date;display.textContent=jalaliDateLabel(new Date(day.dataset.date+'T12:00:00'));cal.hidden=true;input.dispatchEvent(new Event('change',{bubbles:true}));}
-   return;
-  }
-  cal.hidden=true;
- },true);
+ if(display.dataset.pickerReady)return;
+ display.dataset.pickerReady='1';
+ display.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  const p=input.value?jalaliDateParts(new Date(input.value+'T12:00:00')):jalaliDateParts(new Date());
+  view={year:p.year,month:p.month};render();cal.hidden=false;
+ });
+ cal.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  const jump=e.target.closest('[data-jump]');
+  if(jump){view.month+=Number(jump.dataset.jump);if(view.month<1){view.month=12;view.year--}if(view.month>12){view.month=1;view.year++}render();return;}
+  const day=e.target.closest('[data-date]');
+  if(day&&!day.disabled){input.value=day.dataset.date;display.textContent=jalaliDateLabel(new Date(day.dataset.date+'T12:00:00'));cal.hidden=true;input.dispatchEvent(new Event('change',{bubbles:true}));}
+ });
+ document.addEventListener('click',e=>{if(!e.target.closest('#'+inputId+'Picker')&&!e.target.closest('#'+displayId))cal.hidden=true;});
  const sync=()=>{display.textContent=input.value?jalaliDateLabel(new Date(input.value+'T12:00:00')):'انتخاب تاریخ شمسی'};
  input.addEventListener('change',sync);sync();
 }
