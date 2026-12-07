@@ -47,10 +47,26 @@ Deno.serve(async (req) => {
   const customer = Array.isArray(appointment.customers) ? appointment.customers[0] : appointment.customers;
   const shop = Array.isArray(appointment.shops) ? appointment.shops[0] : appointment.shops;
   const when = new Date(appointment.starts_at).toLocaleString("fa-IR", { dateStyle: "medium", timeStyle: "short" });
+  const { data: templateRows, error: templateError } = await sb
+    .from("notification_templates").select("template_key,title,body");
+  if (templateError) console.warn("Notification templates unavailable; using built-in defaults", templateError);
+  const templateMap = new Map((templateRows ?? []).map((row: { template_key: string; title: string; body: string }) => [row.template_key, row]));
+  const variables: Record<string, string> = {
+    customer_name: customer?.name ?? "مشتری",
+    service_name: appointment.service_name ?? "خدمت",
+    date_time: when,
+    shop_name: shop?.name ?? "",
+  };
+  const makeMessage = (key: string, fallback: { title: string; body: string }) => {
+    const saved = templateMap.get(key) as { title: string; body: string } | undefined;
+    const source = saved ?? fallback;
+    const fill = (value: string) => value.replace(/\\{\\{(customer_name|service_name|date_time|shop_name)\\}\\}/g, (_match, name: string) => variables[name] ?? "");
+    return { title: fill(source.title), body: fill(source.body) };
+  };
   const messages: Record<string, { title: string; body: string }> = {
-    new_request: { title: "درخواست نوبت جدید", body: `${customer?.name ?? "مشتری"} برای ${appointment.service_name} درخواست نوبت داده است.` },
-    confirmed: { title: "نوبت ثبت شد", body: `نوبت ${customer?.name ?? "مشتری"} برای ${when} تأیید شد.` },
-    reminder: { title: "یادآوری نوبت", body: `نوبت ${customer?.name ?? "مشتری"} برای ${when} نزدیک است.` },
+    new_request: makeMessage("barber_new_request", { title: "درخواست نوبت جدید", body: "${variables.customer_name} برای ${variables.service_name} درخواست نوبت داده است." }),
+    confirmed: makeMessage("barber_confirmed", { title: "نوبت ثبت شد", body: "نوبت ${variables.customer_name} برای ${when} تأیید شد." }),
+    reminder: makeMessage("barber_reminder", { title: "یادآوری نوبت", body: "نوبت ${variables.customer_name} برای ${when} نزدیک است." }),
   };
   webpush.setVapidDetails(subject, publicKey, privateKey);
   let sent = 0, removed = 0;
@@ -83,9 +99,9 @@ Deno.serve(async (req) => {
     const barberBooked = appointment.booking_source === "barber";
     const customerMessage = body.event_type === "confirmed"
       ? barberBooked
-        ? { title: "یه وقت مخصوص برات ثبت شد ✂️💈", body: `آرایشگرت ساعت ${when} رو برات خالی کرده؛ یادت نره خودت رو سر وقت برسونی ✂️💈` }
-        : { title: "نوبتت تأیید شد ✂️", body: "درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉" }
-      : { title: "یادآوری نوبت ✂️", body: "حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎" };
+        ? makeMessage("customer_confirmed_barber", { title: "یه وقت مخصوص برات ثبت شد ✂️💈", body: `آرایشگرت ساعت ${when} رو برات خالی کرده؛ یادت نره خودت رو سر وقت برسونی ✂️💈` })
+        : makeMessage("customer_confirmed_online", { title: "نوبتت تأیید شد ✂️", body: "درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉" })
+      : makeMessage("customer_reminder", { title: "یادآوری نوبت ✂️", body: "حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎" });
     for (const sub of customerSubs ?? []) {
       try {
         await webpush.sendNotification(sub.subscription, JSON.stringify({
