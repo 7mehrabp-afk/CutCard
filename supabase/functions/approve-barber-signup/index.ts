@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization") || "";
-    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return reply({ error: "ورود مدیر لازم است." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     }
 
     const email = String(request.email || "").trim().toLowerCase();
-    const requestPhone = String(request.phone || "").replace(/\\D/g, "");
+    const requestPhone = String(request.phone || "").replace(/\D/g, "");
     if (!email || requestPhone.length < 8) return reply({ error: "ایمیل یا شماره موبایل درخواست معتبر نیست." }, 400);
 
     let targetUserId: string | null = request.user_id || null;
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
         if (targetUser || data.users.length < 1000) break;
       }
       if (targetUser) {
-        const registeredPhone = String(targetUser.user_metadata?.phone || "").replace(/\\D/g, "");
+        const registeredPhone = String(targetUser.user_metadata?.phone || "").replace(/\D/g, "");
         if (!registeredPhone || registeredPhone !== requestPhone) {
           return reply({ error: "حسابی با این ایمیل پیدا شد، اما شماره موبایل آن با درخواست مطابقت ندارد. برای امنیت، تأیید انجام نشد." }, 403);
         }
