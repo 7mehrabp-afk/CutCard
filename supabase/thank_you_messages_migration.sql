@@ -147,17 +147,9 @@ begin
     limit 8
   ) recent;
 
-  -- Do not consume the thank-you queue before the customer finishes first-time profile setup.
-  if v_customer.profile_completed_at is not null then
-    v_thank_you_messages := coalesce(v_customer.thank_you_pending,'{}'::integer[]);
-    if cardinality(v_thank_you_messages) > 0 then
-      update public.customers
-      set thank_you_pending = '{}'::integer[]
-      where id = v_customer.id;
-    end if;
-  else
-    v_thank_you_messages := '{}'::integer[];
-  end if;
+  -- Thank-you messages are read through a separate non-destructive queue endpoint.
+  -- Keep them pending until the customer closes the message overlay.
+  v_thank_you_messages := '{}'::integer[];
 
   return jsonb_build_object(
     'customer_name', v_customer.name,
@@ -224,3 +216,61 @@ $$;
 
 revoke all on function public.consume_customer_thank_you_messages(uuid) from public;
 grant execute on function public.consume_customer_thank_you_messages(uuid) to anon, authenticated;
+
+
+-- Read pending messages without deleting them. Delivery is acknowledged only after display.
+create or replace function public.peek_customer_thank_you_messages(p_token uuid)
+returns integer[]
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_messages integer[] := '{}'::integer[];
+begin
+  select coalesce(c.thank_you_pending,'{}'::integer[])
+    into v_messages
+  from public.customers c
+  where c.card_token = p_token
+    and c.profile_completed_at is not null;
+  return coalesce(v_messages,'{}'::integer[]);
+end;
+$$;
+
+revoke all on function public.peek_customer_thank_you_messages(uuid) from public;
+grant execute on function public.peek_customer_thank_you_messages(uuid) to anon, authenticated;
+
+create or replace function public.ack_customer_thank_you_messages(p_token uuid, p_count integer)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_removed integer := 0;
+  v_pending integer[] := '{}'::integer[];
+begin
+  if coalesce(p_count,0) < 1 then return 0; end if;
+  select coalesce(c.thank_you_pending,'{}'::integer[])
+    into v_pending
+  from public.customers c
+  where c.card_token = p_token
+    and c.profile_completed_at is not null
+  for update;
+  if not found then return 0; end if;
+
+  v_removed := least(cardinality(v_pending), p_count);
+  if v_removed > 0 then
+    update public.customers
+    set thank_you_pending = case
+      when cardinality(v_pending) <= v_removed then '{}'::integer[]
+      else v_pending[(v_removed + 1):cardinality(v_pending)]
+    end
+    where card_token = p_token;
+  end if;
+  return v_removed;
+end;
+$$;
+
+revoke all on function public.ack_customer_thank_you_messages(uuid, integer) from public;
+grant execute on function public.ack_customer_thank_you_messages(uuid, integer) to anon, authenticated;
