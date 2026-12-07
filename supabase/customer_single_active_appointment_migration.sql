@@ -40,7 +40,7 @@ begin
     if v_start > now()
        and not exists (
          select 1 from public.appointments a
-         where a.shop_id=v_shop_id and a.status in ('pending','confirmed')
+         where a.shop_id=v_shop_id and a.status='confirmed'
            and a.starts_at < v_start + make_interval(mins => p_duration)
            and a.ends_at > v_start
        ) then
@@ -85,7 +85,7 @@ begin
     raise exception 'slot_not_available';
   end if;
   if exists(select 1 from public.appointments a where a.shop_id=v_shop_id
-    and a.status in ('pending','confirmed')
+    and a.status='confirmed'
     and a.starts_at < p_start + make_interval(mins => p_duration)
     and a.ends_at > p_start) then raise exception 'slot_not_available'; end if;
   insert into public.appointments(shop_id,customer_id,service_name,duration_minutes,starts_at,ends_at,customer_note,status,booking_source)
