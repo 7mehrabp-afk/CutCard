@@ -1,4 +1,4 @@
-const CACHE='cutcard-shell-v8';
+const CACHE='cutcard-shell-v9';
 const SHELL=['./cloud.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
@@ -17,7 +17,7 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
   let payload={title:'CUTCARD',body:'یک اعلان جدید داری.',url:'./cloud.html',tag:'cutcard-push'};
   try{if(event.data){const data=event.data.json();payload={...payload,...data}}}catch(e){if(event.data)payload.body=event.data.text()}
-  event.waitUntil(self.registration.showNotification(payload.title,{body:payload.body,tag:payload.tag,icon:'./icon-192.png',badge:'./icon-192.png',data:{url:payload.url||'./cloud.html'},renotify:false}));
+  event.waitUntil(self.registration.showNotification(payload.title,{body:payload.body,tag:payload.tag,icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'fa',data:{url:payload.url||'./cloud.html'},renotify:false}));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
