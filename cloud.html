@@ -483,22 +483,22 @@ boot();
  let audioContext=null,lastSoundAt=0,selected='crystal';
  const choices=['crystal','soft','pulse'];
  try{selected=localStorage.getItem('cutcard_click_sound')||'crystal'}catch(e){}
- const getContext=()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;audioContext=audioContext||new C();if(audioContext.state==='suspended')audioContext.resume();return audioContext};
+ const getContext=()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!audioContext)audioContext=new C();return audioContext};
  function tone(freq,type,level,at,duration,ctx,master,endFreq){
   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;
   osc.frequency.setValueAtTime(freq,at);if(endFreq)osc.frequency.exponentialRampToValueAtTime(endFreq,at+duration);
   gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(level,at+.006);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
   osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+duration+.01);
  }
- function playSound(style,force=false){
+ async function playSound(style,force=false){
   const now=Date.now();if(!force&&now-lastSoundAt<65)return;lastSoundAt=now;
-  try{const ctx=getContext();if(!ctx)return;const t=ctx.currentTime,master=ctx.createGain();master.gain.value=style==='soft'?.65:1;master.connect(ctx.destination);
+  try{const ctx=getContext();if(!ctx)return;if(ctx.state!=='running')await ctx.resume();if(ctx.state!=='running')return;const t=ctx.currentTime,master=ctx.createGain();master.gain.value=style==='soft'?.65:1;master.connect(ctx.destination);
    if(style==='soft'){tone(740,'triangle',.014,t,.095,ctx,master,660);tone(988,'sine',.008,t+.025,.11,ctx,master,880)}
    else if(style==='pulse'){tone(880,'sine',.016,t,.055,ctx,master,1046);tone(1320,'triangle',.009,t+.045,.07,ctx,master,1174)}
    else{tone(1046.5,'sine',.019,t,.075,ctx,master,1318.5);tone(1568,'sine',.008,t+.012,.085,ctx,master,1760)}
   }catch(e){}
  }
-
+ document.addEventListener('pointerdown',()=>{try{const ctx=getContext();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})}catch(e){}},{capture:true,once:true});
  function selectSound(style,preview=true){
   if(!choices.includes(style))return;selected=style;
   try{localStorage.setItem('cutcard_click_sound',style)}catch(e){}
