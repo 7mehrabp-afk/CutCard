@@ -16,7 +16,7 @@
 <div class="warning">کلید خصوصی و کلید محرمانه را برای هیچ‌کس نفرست و در چت قرار نده. آن‌ها را فقط در بخش Secrets پروژه Supabase وارد کن. اگر صفحه را ببندی، برای دیدن دوباره باید کلیدهای جدید بسازی و همان کلیدهای جدید را در Supabase ثبت کنی.</div>
 </section></main>
 <script>
-const enc = bytes => { let s=''; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''); };
+const enc = bytes => { let s=''; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''); };
 document.getElementById('generate').addEventListener('click', async()=>{
  const status=document.getElementById('status'); status.textContent='در حال ساخت...';
  try{
