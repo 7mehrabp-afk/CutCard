@@ -79,8 +79,11 @@ for each row execute function public._cutcard_appointment_push_trigger();
 create or replace function public.cutcard_send_due_appointment_reminders()
 returns void language plpgsql security definer set search_path=''
 as $$
-declare r record;
+declare r record; v_url text; v_secret text;
 begin
+ select decrypted_secret into v_url from vault.decrypted_secrets where name='cutcard_push_function_url' limit 1;
+ select decrypted_secret into v_secret from vault.decrypted_secrets where name='cutcard_push_secret' limit 1;
+ if v_url is null or v_secret is null then raise warning 'CUTCARD push secrets missing; reminders will be retried on the next cron run.'; return; end if;
  for r in
    select a.id,a.shop_id,sm.user_id
    from public.appointments a
