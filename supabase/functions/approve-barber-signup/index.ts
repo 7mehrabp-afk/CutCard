@@ -38,8 +38,8 @@ Deno.serve(async (req) => {
       if (usersError) return reply({ error: "بررسی حساب کاربر انجام نشد." }, 500);
       const match = usersPage.users.find((u) => (u.email || "").toLowerCase() === request.email.toLowerCase());
       if (!match) return reply({ error: "برای این درخواست هنوز حسابی ساخته نشده؛ درخواست محفوظ است. فرد باید ثبت‌نام را با همین ایمیل تکمیل کند." }, 409);
-      const registeredPhone = String(match.user_metadata?.phone || "").replace(/\\D/g, "");
-      const requestPhone = String(request.phone || "").replace(/\\D/g, "");
+      const registeredPhone = String(match.user_metadata?.phone || "").replace(/\D/g, "");
+      const requestPhone = String(request.phone || "").replace(/\D/g, "");
       if (!registeredPhone || registeredPhone !== requestPhone) return reply({ error: "شماره ثبت‌شده با درخواست مطابقت ندارد." }, 403);
       targetUserId = match.id;
     }
