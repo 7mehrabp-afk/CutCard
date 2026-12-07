@@ -314,6 +314,19 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 .vault-serial span{padding:0 5px;color:var(--mc-gold)}
 @media(max-width:420px){.vault-card{padding:19px 15px 13px!important}.vault-profile{grid-template-columns:56px minmax(0,1fr) auto;gap:9px}.vault-avatar-frame{width:54px;height:54px;border-radius:16px}.vault-name strong{font-size:14px}.vault-rank{min-width:66px;padding:7px 5px}.vault-stamps{gap:6px!important}.vault-stamp{max-width:43px!important}.vault-edition{font-size:7px;letter-spacing:1px}.vault-status{font-size:7px;padding:6px 7px}}
 
+
+/* Barber appointment controls polish */
+.appointment-notify-control{display:flex;flex-direction:column;align-items:flex-end;min-width:190px}
+.appointment-day-options{display:flex;flex-wrap:wrap;gap:8px}
+.appointment-days{align-items:flex-start;gap:10px}
+.appointment-days-title{font-size:12px;font-weight:800;padding:8px 0}
+.appointment-days label{position:relative;cursor:pointer;min-width:68px;justify-content:center;padding:0;border:0;background:transparent}
+.appointment-days label input{position:absolute;opacity:0;pointer-events:none}
+.appointment-days label span{display:block;padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:#ffffff06;color:var(--muted);font-size:12px;font-weight:700;transition:.18s}
+.appointment-days label:has(input:checked) span{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 20%,transparent)}
+.appointment-date-hint{display:block;font-size:10px;margin-top:5px}
+@media(max-width:600px){.appointment-notify-control{align-items:stretch;width:100%}.appointment-notify-control p{max-width:none!important}.appointment-day-options{gap:6px}.appointment-days label{min-width:calc(25% - 6px);flex:1}}
+
 /* CUTCARD appointments */
 .appointment-head,.appointment-list-head,.appointment-list-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .appointment-settings{border:1px solid var(--line);border-radius:15px;padding:13px 15px;margin:12px 0;background:#ffffff05}
@@ -359,19 +372,18 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 </section>
 <section id="customersView" class="hidden">
 <div id="appointmentsPanel" class="panel">
-<div class="appointment-head"><div><div class="dashboard-eyebrow">CUTCARD · APPOINTMENTS</div><h3 style="margin:4px 0">مدیریت نوبت‌های سالن</h3><p class="muted" style="margin:0">رزرو مستقیم، درخواست آنلاین مشتری و یادآوری خودکار</p></div><button id="enableBarberNotifications" class="btn">فعال‌سازی اعلان‌ها</button></div>
+<div class="appointment-head"><div><div class="dashboard-eyebrow">CUTCARD · APPOINTMENTS</div><h3 style="margin:4px 0">مدیریت نوبت‌های سالن</h3><p class="muted" style="margin:0">رزرو مستقیم، درخواست آنلاین مشتری و یادآوری خودکار</p></div><div class="appointment-notify-control"><button id="enableBarberNotifications" class="btn">فعال‌سازی اعلان‌ها</button><p id="barberNotificationHint" class="muted" style="font-size:10px;line-height:1.8;margin:5px 0 0;max-width:260px">برای دریافت یادآوری نوبت‌های جدید و خبر دادنِ نزدیک‌شدن زمان نوبت‌ها، اعلان‌ها رو فعال کن.</p></div></div>
 <div id="appointmentSummary" class="dashboard-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0"><div class="dashboard-stat"><div class="dashboard-stat-label">در انتظار تأیید</div><div class="dashboard-stat-value" id="appointmentPendingCount">۰</div></div><div class="dashboard-stat"><div class="dashboard-stat-label">نوبت قطعی روز</div><div class="dashboard-stat-value" id="appointmentConfirmedCount">۰</div></div><div class="dashboard-stat"><div class="dashboard-stat-label">کل نوبت‌های امروز</div><div class="dashboard-stat-value" id="appointmentTotalCount">۰</div></div></div>
 <details class="appointment-settings"><summary>تنظیم ساعت کاری و روزهای فعالیت</summary><div class="grid" style="margin-top:12px">
-<label class="label">شروع ساعت کاری<input id="appointmentOpenTime" class="field" type="time" value="09:00"></label>
-<label class="label">پایان ساعت کاری<input id="appointmentCloseTime" class="field" type="time" value="21:00"></label>
+<label class="label">شروع ساعت کاری<select id="appointmentOpenTime" class="field"></select></label>
+<label class="label">پایان ساعت کاری<select id="appointmentCloseTime" class="field"></select></label>
 <label class="label">فاصله شروع تایم‌ها<select id="appointmentSlotMinutes" class="field"><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="60">هر ۶۰ دقیقه</option></select></label>
 <label class="label">منطقه زمانی<input id="appointmentTimezone" class="field" placeholder="Europe/Berlin"></label>
-</div><div class="appointment-days"><span class="muted">روزهای کاری:</span>
-<label><input type="checkbox" class="appointment-workday" value="0">یکشنبه</label><label><input type="checkbox" class="appointment-workday" value="1">دوشنبه</label><label><input type="checkbox" class="appointment-workday" value="2">سه‌شنبه</label><label><input type="checkbox" class="appointment-workday" value="3">چهارشنبه</label><label><input type="checkbox" class="appointment-workday" value="4">پنجشنبه</label><label><input type="checkbox" class="appointment-workday" value="5">جمعه</label><label><input type="checkbox" class="appointment-workday" value="6">شنبه</label>
-</div><button id="saveAppointmentSettings" class="btn primary">ذخیره ساعت کاری</button><span id="appointmentSettingsMsg" class="muted"></span></details>
+</div><div class="appointment-days"><span class="muted appointment-days-title">روزهای کاری</span><div class="appointment-day-options">
+<label><input type="checkbox" class="appointment-workday" value="6"><span>شنبه</span></label><label><input type="checkbox" class="appointment-workday" value="0"><span>یکشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="1"><span>دوشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="2"><span>سه‌شنبه</span></label><label><input type="checkbox" class="appointment-workday" value="3"><span>چهارشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="4"><span>پنجشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="5"><span>جمعه</span></label></div></div><button id="saveAppointmentSettings" class="btn primary">ذخیره ساعت کاری</button><span id="appointmentSettingsMsg" class="muted"></span></details>
 <div class="appointment-compose"><h4>ثبت نوبت توسط آرایشگر</h4><div class="grid">
 <label class="label">مشتری<select id="bookingCustomer" class="field"><option value="">انتخاب مشتری</option></select></label>
-<label class="label">تاریخ نوبت<input id="bookingDate" class="field" type="date"></label>
+<label class="label">تاریخ نوبت (شمسی)<input id="bookingDate" class="field" type="date" lang="fa-IR" dir="rtl"><small id="bookingDatePersian" class="muted appointment-date-hint"></small></label>
 <label class="label">نوع خدمات<select id="bookingService" class="field"><option value="اصلاح مو" data-duration="30">اصلاح مو · ۳۰ دقیقه</option><option value="اصلاح ریش" data-duration="15">اصلاح ریش · ۱۵ دقیقه</option><option value="مو و ریش" data-duration="45">مو و ریش · ۴۵ دقیقه</option><option value="رنگ مو" data-duration="90">رنگ مو · ۹۰ دقیقه</option><option value="مشاوره" data-duration="15">مشاوره · ۱۵ دقیقه</option><option value="سایر خدمات" data-duration="30">سایر خدمات · ۳۰ دقیقه</option></select></label>
 <label class="label">مدت زمان<select id="bookingDuration" class="field"><option value="15">۱۵ دقیقه</option><option value="30" selected>۳۰ دقیقه</option><option value="45">۴۵ دقیقه</option><option value="60">۱ ساعت</option><option value="90">۱ ساعت و نیم</option><option value="120">۲ ساعت</option><option value="180">۳ ساعت</option><option value="240">۴ ساعت</option></select></label>
 <label class="label">ساعت خالی<select id="bookingTime" class="field"><option value="">اول مشتری، تاریخ و خدمات را انتخاب کن</option></select></label>
@@ -379,7 +391,7 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <label class="label">یادداشت مشتری (در صورت نیاز)<textarea id="bookingCustomerNote" class="field" rows="2" placeholder="مثلاً اصلاح مو و ریش"></textarea></label>
 <label class="label">یادداشت خصوصی آرایشگر<textarea id="bookingInternalNote" class="field" rows="2" placeholder="مثلاً فید پایین، بالای مو کوتاه نشود"></textarea></label>
 <button id="createBarberAppointment" class="btn primary">ثبت و تأیید نوبت</button><span id="bookingCreateMsg" class="muted"></span></div>
-<div class="appointment-list-head"><h4>برنامه نوبت‌ها</h4><div class="appointment-list-controls"><input id="appointmentListDate" class="field" type="date"><button id="refreshAppointments" class="btn">تازه‌سازی</button></div></div>
+<div class="appointment-list-head"><h4>برنامه نوبت‌ها</h4><div class="appointment-list-controls"><input id="appointmentListDate" class="field" type="date" lang="fa-IR" dir="rtl" aria-label="تاریخ شمسی برنامه نوبت‌ها"><button id="refreshAppointments" class="btn">تازه‌سازی</button></div></div>
 <div id="appointmentRows"><p class="muted">برای نمایش نوبت‌ها، آرایشگاه را انتخاب کن.</p></div>
 </div>
 <div id="barberProfilePanel" class="panel hidden"><h3>پروفایل شخصی آرایشگر</h3><p class="muted">نام نمایشی و آواتار حساب خودت رو هر زمان خواستی تغییر بده. پروفایل مشتری‌ها بعد از ثبت اولیه همچنان فقط یک‌بار قابل تنظیمه.</p><div class="grid"><label class="label">نام نمایشی<input id="barberDisplayName" class="field" maxlength="40" placeholder="نامی که نمایش داده می‌شه"></label><label class="label">آواتار<select id="barberAvatar" class="field"></select></label><label class="label">رنگ پروفایل<select id="barberAccent" class="field"><option value="#c49a55">طلایی</option><option value="#87965b">زیتونی</option><option value="#6f9fa1">فیروزه‌ای</option><option value="#a87991">یاسی</option><option value="#7186ad">آبی</option><option value="#bd8060">مسی</option></select></label></div><div style="display:flex;align-items:center;gap:12px;margin:12px 0"><span id="barberAvatarPreview" class="profile-badge" style="width:64px;height:64px"></span><span id="barberProfilePreviewName" class="muted"></span></div><button id="saveBarberProfile" class="btn primary">ذخیره پروفایل من</button><p id="barberProfileMsg" class="muted"></p></div>
@@ -465,7 +477,7 @@ async function loadBarberAccounts(){
 }
 async function loadPasswordRecoveryRequests(){$('refreshPasswordRecovery')?.addEventListener('click',()=>loadPasswordRecoveryRequests().catch(e=>$('passwordRecoveryAdminMsg').textContent=e.message));const rows=await call('list_password_recovery_requests');const labels={waiting_email:'در انتظار ایمیل',email_sent:'درخواست ایمیل ثبت شد (تحویل قطعی نیست)',email_completed:'رمز از مسیر ایمیل تغییر کرد',manual_approved:'تأیید دستی / کد صادر شد',manual_consumed:'رمز با کد دستی تغییر کرد',denied:'رد شده',expired:'منقضی'};$('passwordRecoveryRows').innerHTML=(rows||[]).map(r=>'<div style="padding:12px;border:1px solid #343a42;border-radius:12px;margin:8px 0"><b>'+esc(r.email)+'</b><div class="muted">موبایل ثبت‌شده: '+esc(r.phone)+' · '+new Date(r.created_at).toLocaleString('fa-IR')+'</div><div class="muted">وضعیت: '+esc(labels[r.status]||r.status)+'</div>'+(['waiting_email','email_sent'].includes(r.status)?'<button class="btn primary" data-approve-recovery="'+r.request_id+'">تأیید دستی و صدور کد</button><button class="btn" data-deny-recovery="'+r.request_id+'">رد</button>':'')+'</div>').join('')||'<p class="muted">درخواستی ثبت نشده است.</p>';$('passwordRecoveryRows').querySelectorAll('[data-approve-recovery]').forEach(b=>b.onclick=async()=>{if(!confirm('فقط پس از احراز هویت فرد از طریق شماره ثبت‌شده تأیید کن. ادامه؟'))return;try{const code=await call('approve_password_recovery_manual',{p_request_id:b.dataset.approveRecovery});$('passwordRecoveryAdminMsg').textContent='کد یک‌بارمصرف (۱۵ دقیقه اعتبار): '+code+' · فقط از راه مطمئن به صاحب حساب بده.';await loadPasswordRecoveryRequests()}catch(e){$('passwordRecoveryAdminMsg').textContent=e.message}});$('passwordRecoveryRows').querySelectorAll('[data-deny-recovery]').forEach(b=>b.onclick=async()=>{try{await call('deny_password_recovery',{p_request_id:b.dataset.denyRecovery});await loadPasswordRecoveryRequests()}catch(e){$('passwordRecoveryAdminMsg').textContent=e.message}})}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function openShop(id){selectedShop=shops.find(s=>s.id===id);if(!selectedShop)return;$('shopsView').classList.add('hidden');$('customersView').classList.remove('hidden');$('customersTab').classList.add('active');$('shopsTab').classList.remove('active');$('selectedShopName').textContent=selectedShop.name;$('goal').value=selectedShop.stamp_goal;$('perVisit').value=selectedShop.stamps_per_visit;$('reward').value=selectedShop.reward_title;$('cardTheme').value=selectedShop.card_theme||'black-gold';$('title5').value=selectedShop.title_level_5||'عضو برتر';$('title10').value=selectedShop.title_level_10||'مشتری ویژه VIP';$('title50').value=selectedShop.title_level_50||'مشتری افسانه‌ای';$('title100').value=selectedShop.title_level_100||'پادشاه CUTCARD';await loadCustomers();const today=localDateValue();$('bookingDate').value=today;$('bookingDate').min=today;$('bookingDate').max=datePlusDays(today,60);$('appointmentListDate').value=today;await loadAppointmentSettings();await loadAppointments();startBarberAppointmentMonitor();await loadBookingSlots()}
+async function openShop(id){selectedShop=shops.find(s=>s.id===id);if(!selectedShop)return;$('shopsView').classList.add('hidden');$('customersView').classList.remove('hidden');$('customersTab').classList.add('active');$('shopsTab').classList.remove('active');$('selectedShopName').textContent=selectedShop.name;$('goal').value=selectedShop.stamp_goal;$('perVisit').value=selectedShop.stamps_per_visit;$('reward').value=selectedShop.reward_title;$('cardTheme').value=selectedShop.card_theme||'black-gold';$('title5').value=selectedShop.title_level_5||'عضو برتر';$('title10').value=selectedShop.title_level_10||'مشتری ویژه VIP';$('title50').value=selectedShop.title_level_50||'مشتری افسانه‌ای';$('title100').value=selectedShop.title_level_100||'پادشاه CUTCARD';await loadCustomers();const today=localDateValue();$('bookingDate').value=today;$('bookingDate').min=today;$('bookingDate').max=datePlusDays(today,60);$('bookingDate').setAttribute('lang','fa-IR');$('appointmentListDate').value=today;$('appointmentListDate').setAttribute('lang','fa-IR');updateBarberPersianDateHint();$('bookingDate').addEventListener('change',updateBarberPersianDateHint);await loadAppointmentSettings();await loadAppointments();startBarberAppointmentMonitor();await loadBookingSlots()}
 let customerCache=[],activeCustomerRecord=null;
 function openCustomerActions(c){if(!c)return;activeCustomerRecord=c;$('customerActionsName').textContent=c.profile_display_name||c.name;$('customerActionsMeta').textContent=(c.phone||'بدون شماره')+' · '+Number(c.stamps||0)+' / '+Number(selectedShop?.stamp_goal||0)+' مهر · '+Number(c.completed_cards||0)+' کارت تکمیل‌شده';$('customerActionsMsg').textContent='';$('customerActionBulk').classList.toggle('hidden',!isAdmin);$('customerActionsModal').classList.remove('hidden');$('customerActionsModal').style.display='grid'}
 function closeCustomerActions(){$('customerActionsModal').classList.add('hidden');$('customerActionsModal').style.display='none'}
@@ -501,15 +513,37 @@ async function notifyAppointment(title,body,tag){
   }else if($('globalMsg'))msg(title+' · '+body);
  }catch(e){console.warn('Appointment notification unavailable',e)}
 }
-async function requestAppointmentNotifications(target){
- if(!('Notification' in window)){const el=$(target==='barber'?'appointmentSettingsMsg':'customerAppointmentMsg');if(el)el.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';return}
- try{const permission=await Notification.requestPermission();const text=permission==='granted'?'اعلان‌ها فعال شد.':permission==='denied'?'اجازه اعلان در تنظیمات مرورگر بسته است.':'اجازه اعلان داده نشد.';const el=$(target==='barber'?'appointmentSettingsMsg':'customerAppointmentMsg');if(el)el.textContent=text;if(permission==='granted')notifyAppointment('CUTCARD','یادآوری نوبت‌ها فعال شد.','cutcard-notification-test-'+target)}catch(e){const el=$(target==='barber'?'appointmentSettingsMsg':'customerAppointmentMsg');if(el)el.textContent='فعال‌سازی اعلان انجام نشد.'}
+function renderBarberNotificationControl(){
+ const button=$('enableBarberNotifications'),hint=$('barberNotificationHint');if(!button||!hint)return;
+ const supported='Notification' in window,granted=supported&&Notification.permission==='granted';
+ button.classList.toggle('hidden',granted);
+ hint.textContent=granted?'اعلان‌های یادآوری نوبت‌ها فعاله؛ برای دریافت یادآوری، اجازه اعلان مرورگر رو روشن نگه دار.':!supported?'این مرورگر از اعلان پشتیبانی نمی‌کنه.':'برای اینکه درخواست نوبت جدید و نزدیک‌شدن زمان نوبت‌ها یادت نره، اعلان‌ها رو فعال کن.';
 }
+async function requestAppointmentNotifications(target){
+ if(!('Notification' in window)){const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';renderBarberNotificationControl();return}
+ try{const permission=await Notification.requestPermission();const text=permission==='granted'?'اعلان‌های یادآوری نوبت‌ها فعال شد.':permission==='denied'?'اجازه اعلان در تنظیمات مرورگر بسته است.':'اجازه اعلان داده نشد.';const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent=text;if(target==='barber')renderBarberNotificationControl();if(permission==='granted')notifyAppointment('CUTCARD','یادآوری نوبت‌ها فعال شد.','cutcard-notification-test-'+target)}catch(e){const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent='فعال‌سازی اعلان انجام نشد.';renderBarberNotificationControl()}
+}
+renderBarberNotificationControl();
 $('enableBarberNotifications').onclick=()=>requestAppointmentNotifications('barber');
+function populateAppointmentTimeSelect(id,selected){
+ const el=$(id);if(!el)return;const options=[];
+ for(let h=0;h<24;h++)for(let m=0;m<60;m+=5){
+  const hh=String(h).padStart(2,'0'),mm=String(m).padStart(2,'0'),hour12=h%12||12;
+  const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const period=h===0?'بامداد':h<12?'صبح':h===12?'ظهر':h<18?'عصر':'شب';
+  options.push('<option value="'+hh+':'+mm+'">'+fa(hour12)+':'+fa(mm)+' '+period+'</option>');
+ }
+ el.innerHTML=options.join('');el.value=selected||'09:00';
+}
+function updateBarberPersianDateHint(){
+ const input=$('bookingDate'),hint=$('bookingDatePersian');if(!input||!hint||!input.value)return;
+ const [y,m,d]=input.value.split('-').map(Number),date=new Date(y,m-1,d);
+ hint.textContent='تاریخ انتخاب‌شده: '+new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(date);
+}
 async function loadAppointmentSettings(){
  if(!selectedShop)return;
  const settings=await call('get_appointment_settings',{p_shop_id:selectedShop.id});
- $('appointmentOpenTime').value=settings.open_time||'09:00';$('appointmentCloseTime').value=settings.close_time||'21:00';$('appointmentSlotMinutes').value=String(settings.slot_minutes||15);
+ populateAppointmentTimeSelect('appointmentOpenTime',settings.open_time||'09:00');populateAppointmentTimeSelect('appointmentCloseTime',settings.close_time||'21:00');$('appointmentSlotMinutes').value=String(settings.slot_minutes||15);
  let tz=settings.timezone||'UTC';const browserTz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
  if(tz==='UTC'&&browserTz!=='UTC'){tz=browserTz;await call('save_appointment_settings',{p_shop_id:selectedShop.id,p_open_time:$('appointmentOpenTime').value,p_close_time:$('appointmentCloseTime').value,p_slot_minutes:Number($('appointmentSlotMinutes').value),p_working_days:[1,2,3,4,5,6],p_timezone:tz})}
  $('appointmentTimezone').value=tz;
