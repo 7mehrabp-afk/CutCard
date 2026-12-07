@@ -360,7 +360,7 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <section id="customersView" class="hidden">
 <div id="appointmentsPanel" class="panel">
 <div class="appointment-head"><div><div class="dashboard-eyebrow">CUTCARD · APPOINTMENTS</div><h3 style="margin:4px 0">مدیریت نوبت‌های سالن</h3><p class="muted" style="margin:0">رزرو مستقیم، درخواست آنلاین مشتری و یادآوری خودکار</p></div><button id="enableBarberNotifications" class="btn">فعال‌سازی اعلان‌ها</button></div>
-<div id="appointmentSummary" class="dashboard-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0"><div class="dashboard-stat"><div class="dashboard-stat-label">در انتظار تأیید</div><div class="dashboard-stat-value" id="appointmentPendingCount">۰</div></div><div class="dashboard-stat"><div class="dashboard-stat-label">نوبت قطعی امروز</div><div class="dashboard-stat-value" id="appointmentConfirmedCount">۰</div></div><div class="dashboard-stat"><div class="dashboard-stat-label">کل نوبت‌های امروز</div><div class="dashboard-stat-value" id="appointmentTotalCount">۰</div></div></div>
+<div id="appointmentSummary" class="dashboard-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0"><div class="dashboard-stat"><div class="dashboard-stat-label">در انتظار تأیید</div><div class="dashboard-stat-value" id="appointmentPendingCount">۰</div></div><div class="dashboard-stat"><div class="dashboard-stat-label">نوبت قطعی روز</div><div class="dashboard-stat-value" id="appointmentConfirmedCount">۰</div></div><div class="dashboard-stat"><div class="dashboard-stat-label">کل نوبت‌های امروز</div><div class="dashboard-stat-value" id="appointmentTotalCount">۰</div></div></div>
 <details class="appointment-settings"><summary>تنظیم ساعت کاری و روزهای فعالیت</summary><div class="grid" style="margin-top:12px">
 <label class="label">شروع ساعت کاری<input id="appointmentOpenTime" class="field" type="time" value="09:00"></label>
 <label class="label">پایان ساعت کاری<input id="appointmentCloseTime" class="field" type="time" value="21:00"></label>
@@ -572,7 +572,7 @@ $('refreshAppointments').onclick=()=>loadAppointments().catch(e=>msg(e.message,t
 async function scanBarberAppointmentReminders(){
  if(!selectedShop||!currentUser)return;
  try{
-  const rows=await call('list_shop_appointments',{p_shop_id:selectedShop.id,p_from:new Date(Date.now()-60000).toISOString(),p_to:new Date(Date.now()+48*3600000).toISOString()});
+  const rows=await call('list_shop_appointments',{p_shop_id:selectedShop.id,p_from:new Date(Date.now()-60000).toISOString(),p_to:new Date(Date.now()+60*86400000).toISOString()});
   for(const a of rows||[]){
    if(a.status==='pending'&&Date.now()-new Date(a.created_at).getTime()<120000){
     const key='cutcard_pending_seen_'+a.id;if(!localStorage.getItem(key)){localStorage.setItem(key,'1');await notifyAppointment('درخواست نوبت جدید',a.customer_name+' · '+fmtAppointmentDate(a.starts_at),'cutcard-pending-'+a.id)}
@@ -588,10 +588,10 @@ function startBarberAppointmentMonitor(){if(appointmentMonitorTimer)clearInterva
 async function loadPublicCustomerAppointments(token){
  const rows=await call('get_customer_appointments',{p_token:token}),target=$('customerAppointmentRows');if(!target)return;
  target.innerHTML=(rows||[]).length?rows.map(a=>'<div class="public-appointment-row"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+fmtAppointmentDate(a.starts_at)+'</b><span class="appointment-status '+a.status+'">'+(appointmentStatusLabels[a.status]||a.status)+'</span></div><div class="appointment-meta">'+esc(a.service_name)+' · '+Number(a.duration_minutes)+' دقیقه</div>'+(a.customer_note?'<div class="appointment-meta">یادداشت: '+esc(a.customer_note)+'</div>':'')+(['pending','confirmed'].includes(a.status)&&new Date(a.starts_at)>new Date()?'<button class="btn" data-customer-cancel="'+a.id+'">لغو درخواست / نوبت</button>':'')+'</div>').join(''):'<p class="muted">هنوز نوبتی برای این کارت ثبت نشده است.</p>';
- target.querySelectorAll('[data-customer-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('درخواست یا نوبتت لغو شود؟'))return;b.disabled=true;try{await call('cancel_customer_appointment',{p_token:token,p_appointment_id:b.dataset.customerCancel});await loadPublicCustomerAppointments(token)}catch(e){b.disabled=false;$('customerAppointmentMsg').textContent='لغو انجام نشد: '+e.message}});
+ target.querySelectorAll('[data-customer-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('درخواست یا نوبتت لغو شود؟'))return;b.disabled=true;try{await call('cancel_customer_appointment',{p_token:token,p_appointment_id:b.dataset.customerCancel});await loadPublicCustomerAppointments(token);await loadPublicAppointmentSlots(token)}catch(e){b.disabled=false;$('customerAppointmentMsg').textContent='لغو انجام نشد: '+e.message}});
 }
 async function loadPublicAppointmentSlots(token){
- const day=$('customerAppointmentDate')?.value,duration=Number($('customerAppointmentDuration')?.value||30),grid=$('customerAppointmentSlots');if(!grid||!day)return;grid.innerHTML='<span class="muted">در حال دریافت ساعت‌های خالی...</span>';
+ const day=$('customerAppointmentDate')?.value,duration=Number($('customerAppointmentDuration')?.value||30),grid=$('customerAppointmentSlots');if(!grid||!day)return;grid.dataset.selectedSlot='';grid.innerHTML='<span class="muted">در حال دریافت ساعت‌های خالی...</span>';
  try{
   const rows=await call('get_public_appointment_slots',{p_token:token,p_date:day,p_duration:duration});
   grid.innerHTML=rows?.length?rows.map(x=>'<button type="button" class="public-slot" data-slot="'+esc(x.slot_start)+'">'+fmtAppointmentTime(x.slot_start)+'</button>').join(''):'<span class="muted">برای این روز ساعت خالی وجود ندارد. تاریخ دیگری را امتحان کن.</span>';
@@ -618,6 +618,7 @@ async function scanCustomerAppointmentReminders(token){
  try{
   const rows=await call('get_customer_appointments',{p_token:token});
   for(const a of rows||[]){
+   const statusKey='cutcard_customer_status_'+a.id,previous=localStorage.getItem(statusKey);if(previous==='pending'&&a.status==='confirmed')await notifyAppointment('نوبت شما تأیید شد',fmtAppointmentDate(a.starts_at)+' · '+a.service_name,'cutcard-confirmed-'+a.id);localStorage.setItem(statusKey,a.status);
    if(a.status!=='confirmed')continue;const diff=new Date(a.starts_at).getTime()-Date.now(),key='cutcard_customer_reminder_'+a.id;
    if(diff<=15*60000&&diff>14*60000&&!localStorage.getItem(key)){localStorage.setItem(key,'1');await notifyAppointment('یادآوری نوبت شما', 'تا ۱۵ دقیقه دیگر نوبت '+a.service_name+' داری.','cutcard-customer-'+a.id)}
   }
