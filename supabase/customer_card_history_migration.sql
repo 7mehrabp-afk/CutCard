@@ -77,6 +77,7 @@ begin
     'profile_accent', v_customer.profile_accent,
     'profile_completed_at', v_customer.profile_completed_at,
     'shop_name', v_shop.name,
+    'manager_name', v_shop.manager_name,
     'stamps', v_customer.stamps,
     'stamp_goal', v_shop.stamp_goal,
     'reward_title', v_shop.reward_title,
