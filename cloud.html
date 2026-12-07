@@ -630,21 +630,41 @@ function attachPremiumServicePicker(selectId){
  const value=document.createElement('span');value.className='service-picker-value';
  const arrow=document.createElement('span');arrow.className='service-picker-arrow';arrow.textContent='⌄';
  trigger.append(value,arrow);
- const menu=document.createElement('div');menu.className='service-picker-menu';menu.hidden=true;menu.setAttribute('role','listbox');
+ const menu=document.createElement('div');menu.className='service-picker-menu';menu.hidden=true;menu.setAttribute('role','listbox');menu.style.position='fixed';
  const sync=()=>{const opt=select.selectedOptions[0];value.textContent=opt?opt.textContent.trim():'انتخاب خدمات';menu.querySelectorAll('.service-picker-option').forEach((b,i)=>{const active=select.options[i]?.value===select.value;b.classList.toggle('selected',active);b.setAttribute('aria-selected',active?'true':'false')})};
+ let opened=false;
+ const placeMenu=()=>{
+  if(!opened)return;
+  const r=trigger.getBoundingClientRect(),gap=7,below=window.innerHeight-r.bottom-gap-12,above=r.top-gap-12;
+  const openDown=below>=Math.min(190,above)||below>=above;
+  const available=Math.max(120,Math.min(320,openDown?below:above,window.innerHeight*.55));
+  menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-r.width-8))+'px';
+  menu.style.width=Math.min(r.width,window.innerWidth-16)+'px';
+  menu.style.maxHeight=available+'px';
+  menu.style.top=(openDown?r.bottom+gap:Math.max(8,r.top-gap-available))+'px';
+  menu.style.bottom='auto';
+ };
+ const close=()=>{opened=false;menu.hidden=true;trigger.classList.remove('open');trigger.setAttribute('aria-expanded','false')};
  Array.from(select.options).forEach((opt,i)=>{
   const item=document.createElement('button');item.type='button';item.className='service-picker-option';item.setAttribute('role','option');
   const label=document.createElement('span');label.className='service-picker-option-label';label.textContent=opt.textContent.trim();
   const check=document.createElement('span');check.className='service-picker-check';check.textContent='✓';item.append(label,check);
-  item.addEventListener('click',()=>{select.selectedIndex=i;select.dispatchEvent(new Event('change',{bubbles:true}));sync();menu.hidden=true;trigger.classList.remove('open');trigger.setAttribute('aria-expanded','false')});
+  item.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();select.selectedIndex=i;select.dispatchEvent(new Event('change',{bubbles:true}));sync();close()});
   menu.appendChild(item);
  });
- wrap.append(trigger,menu);select.insertAdjacentElement('afterend',wrap);select.style.display='none';
- trigger.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const opening=menu.hidden;document.querySelectorAll('.service-picker-menu').forEach(m=>{m.hidden=true});document.querySelectorAll('.service-picker-trigger').forEach(b=>{b.classList.remove('open');b.setAttribute('aria-expanded','false')});menu.hidden=!opening;trigger.classList.toggle('open',opening);trigger.setAttribute('aria-expanded',opening?'true':'false')});
- document.addEventListener('click',e=>{if(!wrap.contains(e.target)){menu.hidden=true;trigger.classList.remove('open');trigger.setAttribute('aria-expanded','false')}});
+ wrap.appendChild(trigger);select.insertAdjacentElement('afterend',wrap);document.body.appendChild(menu);select.style.display='none';
+ trigger.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  if(opened){close();return}
+  document.querySelectorAll('.service-picker-trigger.open').forEach(b=>b.click());
+  opened=true;menu.hidden=false;trigger.classList.add('open');trigger.setAttribute('aria-expanded','true');sync();placeMenu();
+ });
+ document.addEventListener('click',e=>{if(!wrap.contains(e.target)&&!menu.contains(e.target))close()});
+ window.addEventListener('resize',placeMenu,{passive:true});
+ window.addEventListener('scroll',placeMenu,{passive:true,capture:true});
+ menu.addEventListener('click',e=>e.stopPropagation());
  sync();
 }
-
 function attachJalaliPicker(inputId,displayId,calendarId){
  const faNumber=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
  const input=$(inputId),display=$(displayId),cal=$(calendarId);
