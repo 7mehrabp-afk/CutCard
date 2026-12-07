@@ -113,7 +113,6 @@ end;
 $$;
 
 revoke all on function public._cutcard_appointment_slot_valid(uuid,timestamptz,integer) from public;
-grant execute on function public._cutcard_appointment_slot_valid(uuid,timestamptz,integer) to authenticated;
 revoke all on function public.get_public_appointment_slots(uuid,date,integer) from public;
 grant execute on function public.get_public_appointment_slots(uuid,date,integer) to anon,authenticated;
 revoke all on function public.create_barber_appointment(uuid,uuid,timestamptz,integer,text,text,text) from public;
