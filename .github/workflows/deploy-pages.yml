@@ -25,6 +25,20 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Validate inline JavaScript
+        run: |
+          python - <<'PY'
+          import re, pathlib, subprocess
+          html = pathlib.Path("cloud.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, flags=re.I)
+          for index, script in enumerate(scripts):
+              if not script.strip():
+                  continue
+              path = pathlib.Path(f"/tmp/cutcard-inline-{index}.js")
+              path.write_text(script, encoding="utf-8")
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print("Inline JavaScript syntax is valid.")
+          PY
       - name: Generate PWA PNG icons
         run: |
           python -m pip install --quiet cairosvg
