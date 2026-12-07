@@ -1,6 +1,5 @@
--- CUTCARD: one active online booking request per customer card.
--- Pending or confirmed future appointments block another customer-side online booking.
--- Barber-side authenticated slot lookup remains available.
+-- CUTCARD: pending online requests remain visible to other customers.
+-- Only confirmed appointments reserve a time slot; each customer card may keep one active request.
 
 create or replace function public.get_public_appointment_slots(
   p_token uuid, p_date date, p_duration integer
@@ -96,6 +95,39 @@ begin
   return v_id;
 end;
 $$;
+
+ 
+-- Confirm only one overlapping request, even if two staff actions arrive at once.
+create or replace function public.update_shop_appointment(
+  p_appointment_id uuid, p_status text, p_internal_note text default null
+) returns void
+language plpgsql security definer set search_path = ''
+as $
+declare v_shop_id uuid; v_start timestamptz; v_end timestamptz; v_day date;
+begin
+  select a.shop_id,a.starts_at,a.ends_at into v_shop_id,v_start,v_end
+  from public.appointments a where a.id=p_appointment_id for update;
+  if v_shop_id is null then raise exception 'appointment_not_found'; end if;
+  if not (public.is_super_admin() or exists(
+    select 1 from public.shop_members m where m.shop_id=v_shop_id and m.user_id=auth.uid()
+  )) then raise exception 'not_allowed'; end if;
+  if p_status not in ('confirmed','cancelled','completed','no_show') then raise exception 'invalid_status'; end if;
+  if length(coalesce(p_internal_note,''))>2000 then raise exception 'note_too_long'; end if;
+  if p_status='confirmed' then
+    v_day := (v_start at time zone coalesce((select timezone from public.appointment_settings where shop_id=v_shop_id),'UTC'))::date;
+    perform pg_advisory_xact_lock(hashtext(v_shop_id::text),hashtext(v_day::text));
+    if exists(
+      select 1 from public.appointments a where a.shop_id=v_shop_id and a.id<>p_appointment_id
+        and a.status='confirmed' and a.starts_at<v_end and a.ends_at>v_start
+    ) then raise exception 'slot_not_available'; end if;
+  end if;
+  update public.appointments set status=p_status,
+    internal_note=coalesce(nullif(trim(coalesce(p_internal_note,'')),''),internal_note),
+    confirmed_at=case when p_status='confirmed' then coalesce(confirmed_at,now()) else confirmed_at end,
+    updated_at=now()
+  where id=p_appointment_id;
+end;
+$;
 
 revoke all on function public.get_public_appointment_slots(uuid,date,integer) from public;
 revoke all on function public.create_customer_appointment_request(uuid,timestamptz,integer,text,text) from public;
