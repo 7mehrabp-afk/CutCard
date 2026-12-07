@@ -343,6 +343,30 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 .vault-serial{margin-top:13px;padding-top:9px;border-top:1px dashed #ffffff22;text-align:center;font-size:7px;letter-spacing:2px;color:#898274}
 .vault-serial span{padding:0 5px;color:var(--mc-gold)}
 @media(max-width:420px){.vault-card{padding:19px 15px 13px!important}.vault-profile{grid-template-columns:56px minmax(0,1fr) auto;gap:9px}.vault-avatar-frame{width:54px;height:54px;border-radius:16px}.vault-name strong{font-size:14px}.vault-rank{min-width:66px;padding:7px 5px}.vault-stamps{gap:6px!important}.vault-stamp{max-width:43px!important;border-radius:11px!important}.vault-edition{font-size:7px;letter-spacing:1px}.vault-status{font-size:7px;padding:6px 7px}}
+
+/* Tier palette binding: each loyalty level owns its complete card identity */
+.vault-card{background:radial-gradient(ellipse at 86% 5%,color-mix(in srgb,var(--mc-gold) 25%,transparent),transparent 38%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--mc-gold) 12%,transparent),transparent 42%),linear-gradient(145deg,var(--mc-a) 0%,var(--mc-b) 56%,color-mix(in srgb,var(--mc-a) 35%,#080a0c) 100%)!important;border-color:color-mix(in srgb,var(--mc-gold) 82%,#fff 10%)!important}
+.vault-card:before{border-color:color-mix(in srgb,var(--mc-gold) 28%,transparent)!important}
+.vault-card:after{color:var(--mc-gold)!important}
+.vault-orbit{border-color:color-mix(in srgb,var(--mc-gold) 24%,transparent)!important}
+.vault-orbit-one{box-shadow:0 0 0 16px color-mix(in srgb,var(--mc-gold) 5%,transparent),0 0 0 34px color-mix(in srgb,var(--mc-gold) 4%,transparent)!important}
+.vault-monogram,.vault-edition,.vault-status i,.vault-status,.vault-avatar-frame,.vault-avatar-frame>i,.vault-rank-icon,.vault-remaining b,.vault-track span,.vault-stamp span,.vault-reward-icon,.vault-completed strong,.vault-serial span{color:var(--mc-gold)!important;border-color:color-mix(in srgb,var(--mc-gold) 62%,transparent)}
+.vault-monogram{box-shadow:0 0 18px #0008,inset 0 0 12px color-mix(in srgb,var(--mc-gold) 15%,transparent)!important}
+.vault-status{background:color-mix(in srgb,var(--mc-gold) 8%,transparent)!important}
+.vault-edition{color:var(--mc-gold)!important}
+.vault-avatar-frame{background:linear-gradient(145deg,var(--mc-text),var(--mc-gold),var(--mc-a))!important}
+.vault-avatar-frame>i{background:var(--mc-a)!important}
+.vault-rank{border-color:color-mix(in srgb,var(--mc-gold) 48%,transparent)!important}
+.vault-rank b,.vault-name strong,.vault-progress-copy strong,.vault-section-title span,.vault-reward-copy strong{color:var(--mc-text)!important}
+.vault-name>span,.vault-label,.vault-progress-copy strong small,.vault-section-title small,.vault-reward-copy span,.vault-completed span{color:color-mix(in srgb,var(--mc-text) 72%,transparent)!important}
+.vault-progress{border-color:color-mix(in srgb,var(--mc-gold) 22%,transparent)!important;background:linear-gradient(110deg,color-mix(in srgb,var(--mc-gold) 10%,transparent),#0003)!important}
+.vault-stamp{border-color:color-mix(in srgb,var(--mc-gold) 48%,transparent)!important}
+.vault-stamp span{color:var(--mc-gold)!important}
+.vault-stamp.is-filled{background:linear-gradient(145deg,var(--mc-text),var(--stamp-accent) 58%,color-mix(in srgb,var(--mc-a) 35%,#090909))!important;border-color:var(--mc-text)!important;box-shadow:0 4px 14px color-mix(in srgb,var(--stamp-accent) 40%,transparent),0 1px 0 #ffffff66 inset!important}
+.vault-stamp.is-filled span{color:var(--mc-a)!important}
+.vault-reward-icon{background:color-mix(in srgb,var(--mc-gold) 12%,transparent)!important}
+.vault-footer{border-color:color-mix(in srgb,var(--mc-gold) 22%,transparent)!important}
+.vault-serial{border-color:color-mix(in srgb,var(--mc-gold) 25%,transparent)!important}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">CUTCARD<small>LOYALTY, REDEFINED · CLOUD</small></div><div class="top-actions"><div class="theme-switch" role="group" aria-label="انتخاب تم"><button type="button" class="theme-dot active" data-theme-choice="gold" aria-label="مشکی و طلایی" title="مشکی و طلایی"><span style="background:#d6b36c"></span></button><button type="button" class="theme-dot" data-theme-choice="olive" aria-label="مشکی و سبز لجنی" title="مشکی و سبز لجنی"><span style="background:#92975a"></span></button><button type="button" class="theme-dot" data-theme-choice="petrol" aria-label="ذغالی و آبی نفتی" title="ذغالی و آبی نفتی"><span style="background:#6f9fa1"></span></button></div><button id="installApp" class="btn hidden">نصب اپ</button><button id="logout" class="btn hidden">خروج</button></div></header><div class="sound-picker" role="group" aria-label="انتخاب صدای کلیک"><span class="sound-picker-label">صدای کلیک</span><button type="button" class="sound-choice" data-sound-choice="crystal" aria-pressed="false">کریستال</button><button type="button" class="sound-choice" data-sound-choice="soft" aria-pressed="false">نرم</button><button type="button" class="sound-choice" data-sound-choice="pulse" aria-pressed="false">مدرن</button></div>
