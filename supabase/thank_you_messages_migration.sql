@@ -147,11 +147,16 @@ begin
     limit 8
   ) recent;
 
-  v_thank_you_messages := coalesce(v_customer.thank_you_pending,'{}'::integer[]);
-  if cardinality(v_thank_you_messages) > 0 then
-    update public.customers
-    set thank_you_pending = '{}'::integer[]
-    where id = v_customer.id;
+  -- Do not consume the thank-you queue before the customer finishes first-time profile setup.
+  if v_customer.profile_completed_at is not null then
+    v_thank_you_messages := coalesce(v_customer.thank_you_pending,'{}'::integer[]);
+    if cardinality(v_thank_you_messages) > 0 then
+      update public.customers
+      set thank_you_pending = '{}'::integer[]
+      where id = v_customer.id;
+    end if;
+  else
+    v_thank_you_messages := '{}'::integer[];
   end if;
 
   return jsonb_build_object(
