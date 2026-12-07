@@ -60,7 +60,13 @@ Deno.serve(async (req) => {
   const makeMessage = (key: string, fallback: { title: string; body: string }) => {
     const saved = templateMap.get(key) as { title: string; body: string } | undefined;
     const source = saved ?? fallback;
-    const fill = (value: string) => value.replaceAll("{{customer_name}}", variables.customer_name).replaceAll("{{service_name}}", variables.service_name).replaceAll("{{date_time}}", variables.date_time).replaceAll("{{shop_name}}", variables.shop_name);
+    const fill = (value: string) => {
+      let output = String(value);
+      for (const [key, replacement] of Object.entries(variables)) {
+        output = output.replaceAll(`{{${key}}}`, replacement).replaceAll(`{{ ${key} }}`, replacement).replaceAll(`{${key}}`, replacement).replace(new RegExp(`\\\\b${key}\\\\b`, "g"), replacement);
+      }
+      return output;
+    };
     return { title: fill(source.title), body: fill(source.body) };
   };
   const messages: Record<string, { title: string; body: string }> = {
