@@ -435,7 +435,8 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <section id="publicCard" class="hidden"><div id="publicCardBody" class="muted">در حال دریافت اطلاعات کارت...</div></section>
 <p id="globalMsg" class="muted"></p><div id="deleteCustomerModal" class="hidden" style="position:fixed;inset:0;z-index:100000;background:#000b;place-items:center;padding:20px"><div style="width:min(100%,390px);background:#191d21;border:1px solid #9a7946;border-radius:18px;padding:22px;text-align:center"><div style="font-size:38px">⚠️</div><h3 style="color:#f2d69a">حذف مشتری</h3><p id="deleteCustomerQuestion" style="line-height:2;color:#eee">مطمئنی این مشتری وفادار نیست و می‌خوای حذفش کنی؟</p><p style="font-size:11px;color:#aaa">کارت و سوابق مهرها پاک می‌شود و قابل بازگشت نیست.</p><div style="display:flex;gap:10px;justify-content:center;margin-top:18px"><button id="confirmDeleteCustomer" class="btn" style="background:#8d2929;border:0;color:white">آره، حذف کن</button><button id="cancelDeleteCustomer" class="btn">نه، نگهش دار</button></div></div></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onerror=()=>{document.getElementById('authmsg').textContent='ارتباط با کتابخانه ورود برقرار نشد؛ اینترنت یا فیلترشکن را بررسی و صفحه را دوباره بارگذاری کن.'}"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\\/script>')}</script>
 <script>
 const SUPABASE_URL='https://pmyxvzpbcckdiryqdmfy.supabase.co';
 const SUPABASE_KEY='sb_publishable_1wT15MvFFVQ6wmXcpyAbWg_FPgvbTXx';
