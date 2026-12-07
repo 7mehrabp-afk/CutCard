@@ -402,7 +402,7 @@ body:not(.public-mode) .top-actions .theme-switch{flex:0 0 auto}
 <details class="appointment-settings"><summary>تنظیم ساعت کاری و روزهای فعالیت</summary><div class="grid" style="margin-top:12px">
 <label class="label">شروع ساعت کاری<select id="appointmentOpenTime" class="field"></select></label>
 <label class="label">پایان ساعت کاری<select id="appointmentCloseTime" class="field"></select></label>
-<label class="label">فاصله شروع تایم‌ها<select id="appointmentSlotMinutes" class="field"><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="60">هر ۶۰ دقیقه</option></select></label>
+<label class="label">فاصله شروع تایم‌ها<select id="appointmentSlotMinutes" class="field"><option value="40">هر ۴۰ دقیقه</option></select></label>
 <label class="label">منطقه زمانی<input id="appointmentTimezone" class="field" placeholder="Europe/Berlin"></label>
 </div><div class="appointment-days"><span class="muted appointment-days-title">روزهای کاری</span><div class="appointment-day-options">
 <label><input type="checkbox" class="appointment-workday" value="6"><span>شنبه</span></label><label><input type="checkbox" class="appointment-workday" value="0"><span>یکشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="1"><span>دوشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="2"><span>سه‌شنبه</span></label><label><input type="checkbox" class="appointment-workday" value="3"><span>چهارشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="4"><span>پنجشنبه</span></label><label><input type="checkbox" class="appointment-workday" value="5"><span>جمعه</span></label></div></div><button id="saveAppointmentSettings" class="btn primary">ذخیره ساعت کاری</button><span id="appointmentSettingsMsg" class="muted"></span></details>
@@ -721,12 +721,17 @@ function updateBarberPersianDateHint(){
 async function loadAppointmentSettings(){
  if(!selectedShop)return;
  const settings=await call('get_appointment_settings',{p_shop_id:selectedShop.id});
- populateAppointmentTimeSelect('appointmentOpenTime',settings.open_time||'09:00');populateAppointmentTimeSelect('appointmentCloseTime',settings.close_time||'21:00');$('appointmentSlotMinutes').value=String(settings.slot_minutes||15);
- let tz=settings.timezone||'UTC';const browserTz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
- if(tz==='UTC'&&browserTz!=='UTC'){tz=browserTz;await call('save_appointment_settings',{p_shop_id:selectedShop.id,p_open_time:$('appointmentOpenTime').value,p_close_time:$('appointmentCloseTime').value,p_slot_minutes:Number($('appointmentSlotMinutes').value),p_working_days:[1,2,3,4,5,6],p_timezone:tz})}
+ const openTime=settings.open_time||'09:00',closeTime=settings.close_time||'21:00';
+ populateAppointmentTimeSelect('appointmentOpenTime',openTime);populateAppointmentTimeSelect('appointmentCloseTime',closeTime);
+ $('appointmentSlotMinutes').value='40';
+ const browserTz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ const tz=(!settings.timezone||settings.timezone==='UTC')?browserTz:settings.timezone;
  $('appointmentTimezone').value=tz;
  const days=(settings.working_days||[1,2,3,4,5,6]).map(Number);
  document.querySelectorAll('.appointment-workday').forEach(x=>x.checked=days.includes(Number(x.value)));
+ if(Number(settings.slot_minutes||15)!==40||settings.timezone!==tz){
+  await call('save_appointment_settings',{p_shop_id:selectedShop.id,p_open_time:openTime,p_close_time:closeTime,p_slot_minutes:40,p_working_days:days,p_timezone:tz});
+ }
 }
 $('saveAppointmentSettings').onclick=async()=>{
  const days=[...document.querySelectorAll('.appointment-workday:checked')].map(x=>Number(x.value));
