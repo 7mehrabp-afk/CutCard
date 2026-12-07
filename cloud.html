@@ -522,15 +522,25 @@ async function notifyAppointment(title,body,tag){
 }
 function renderBarberNotificationControl(){
  const button=$('enableBarberNotifications'),hint=$('barberNotificationHint');if(!button||!hint)return;
- const supported='Notification' in window,granted=supported&&Notification.permission==='granted';
+ const supported='Notification' in window,permission=supported?Notification.permission:'unsupported',granted=permission==='granted';
  button.classList.toggle('hidden',granted);
- hint.textContent=granted?'اعلان‌های یادآوری نوبت‌ها فعاله؛ برای دریافت یادآوری، اجازه اعلان مرورگر رو روشن نگه دار.':!supported?'این مرورگر از اعلان پشتیبانی نمی‌کنه.':'برای اینکه درخواست نوبت جدید و نزدیک‌شدن زمان نوبت‌ها یادت نره، اعلان‌ها رو فعال کن.';
+ button.textContent=permission==='denied'?'فعال‌سازی دوباره اعلان‌ها':'فعال‌سازی اعلان‌ها';
+ hint.textContent=granted?'اعلان‌های یادآوری نوبت‌ها فعاله.':!supported?'این مرورگر از اعلان پشتیبانی نمی‌کنه.':permission==='denied'?'اجازه اعلان غیرفعال شده؛ از تنظیمات سایت در مرورگر، اعلان‌ها رو دوباره روی «اجازه دادن» بذار و صفحه رو تازه‌سازی کن.':'برای دریافت درخواست نوبت جدید و یادآوری نزدیک‌شدن زمان نوبت‌ها، اعلان‌ها رو فعال کن.';
 }
 async function requestAppointmentNotifications(target){
  if(!('Notification' in window)){const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';renderBarberNotificationControl();return}
- try{const permission=await Notification.requestPermission();const text=permission==='granted'?'اعلان‌های یادآوری نوبت‌ها فعال شد.':permission==='denied'?'اجازه اعلان در تنظیمات مرورگر بسته است.':'اجازه اعلان داده نشد.';const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent=text;if(target==='barber')renderBarberNotificationControl();if(permission==='granted')notifyAppointment('CUTCARD','یادآوری نوبت‌ها فعال شد.','cutcard-notification-test-'+target)}catch(e){const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent='فعال‌سازی اعلان انجام نشد.';renderBarberNotificationControl()}
+ try{
+  const permission=await Notification.requestPermission();
+  const text=permission==='granted'?'اعلان‌های یادآوری نوبت‌ها فعال شد.':permission==='denied'?'اجازه اعلان توسط مرورگر بسته شده؛ از تنظیمات سایت در مرورگر، اعلان‌ها رو روی «اجازه دادن» بذار و صفحه رو تازه‌سازی کن.':'برای فعال‌سازی اعلان، اجازه مرورگر رو تأیید کن.';
+  const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent=text;
+  if(target==='barber')renderBarberNotificationControl();
+  if(permission==='granted')notifyAppointment('CUTCARD','یادآوری نوبت‌ها فعال شد.','cutcard-notification-test-'+target);
+ }catch(e){const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');if(el)el.textContent='فعال‌سازی اعلان انجام نشد.';if(target==='barber')renderBarberNotificationControl()}
 }
 renderBarberNotificationControl();
+window.addEventListener('focus',renderBarberNotificationControl);
+window.addEventListener('pageshow',renderBarberNotificationControl);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderBarberNotificationControl()});
 $('enableBarberNotifications').onclick=()=>requestAppointmentNotifications('barber');
 function populateAppointmentTimeSelect(id,selected){
  const el=$(id);if(!el)return;const options=[];
