@@ -102,7 +102,8 @@ create or replace function public.update_shop_appointment(
   p_appointment_id uuid, p_status text, p_internal_note text default null
 ) returns void
 language plpgsql security definer set search_path = ''
-as $
+as $$
+
 declare v_shop_id uuid; v_start timestamptz; v_end timestamptz; v_day date;
 begin
   select a.shop_id,a.starts_at,a.ends_at into v_shop_id,v_start,v_end
@@ -127,7 +128,7 @@ begin
     updated_at=now()
   where id=p_appointment_id;
 end;
-$;
+$$;
 
 revoke all on function public.get_public_appointment_slots(uuid,date,integer) from public;
 revoke all on function public.create_customer_appointment_request(uuid,timestamptz,integer,text,text) from public;
