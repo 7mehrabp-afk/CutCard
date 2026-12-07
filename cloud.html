@@ -525,7 +525,9 @@ function renderBarberNotificationControl(){
  const supported='Notification' in window,permission=supported?Notification.permission:'unsupported';
  button.classList.remove('hidden');
  button.textContent=permission==='granted'?'تکمیل فعال‌سازی اعلان‌ها':permission==='denied'?'فعال‌سازی دوباره اعلان‌ها':'فعال‌سازی اعلان‌ها';
- hint.textContent=!supported?'این مرورگر از اعلان پشتیبانی نمی‌کند.':permission==='denied'?'اجازه اعلان غیرفعال شده؛ از تنظیمات سایت در مرورگر، اعلان‌ها رو روی «اجازه دادن» بذار.':'برای دریافت اعلان حتی وقتی CUTCARD بسته است، یک‌بار این گزینه رو بزن و اجازه مرورگر رو تأیید کن.';
+ if(!hint.dataset.pushStatus){
+  hint.textContent=!supported?'این مرورگر از اعلان پشتیبانی نمی‌کند.':permission==='denied'?'اجازه اعلان غیرفعال شده؛ از تنظیمات سایت در مرورگر، اعلان‌ها رو روی «اجازه دادن» بذار.':'برای دریافت اعلان حتی وقتی CUTCARD بسته است، یک‌بار این گزینه رو بزن و اجازه مرورگر رو تأیید کن.';
+ }
 }
 function urlBase64ToUint8Array(value){
  const padding='='.repeat((4-value.length%4)%4),base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');
@@ -550,18 +552,19 @@ async function requestAppointmentNotifications(target){
  const el=$(target==='barber'?'barberNotificationHint':'customerAppointmentMsg');
  try{
   if(target==='barber'){
-   if(el)el.textContent='در حال اتصال اعلان‌های پس‌زمینه...';
+   if(el){el.dataset.pushStatus='working';el.textContent='در حال ثبت اشتراک اعلان‌های پس‌زمینه...'}
    await registerAppointmentPush();
-   if(el)el.textContent='اعلان‌های پس‌زمینه فعال شد؛ حتی با بسته‌بودن برنامه هم درخواست نوبت و یادآوری‌ها می‌رسند.';
-   await notifyAppointment('CUTCARD','اعلان‌های پس‌زمینه با موفقیت فعال شد.','cutcard-push-test');
-   renderBarberNotificationControl();
+   if(el){el.dataset.pushStatus='success';el.textContent='اشتراک اعلان این گوشی با موفقیت ثبت شد. اعلان‌های نوبت جدید و یادآوری‌ها برای زمان بسته‌بودن برنامه هم ارسال می‌شوند.'}
+   await notifyAppointment('CUTCARD','اشتراک اعلان‌های پس‌زمینه ثبت شد.','cutcard-push-test');
    return;
   }
   if(!('Notification' in window))throw new Error('این مرورگر اعلان را پشتیبانی نمی‌کند.');
   const permission=await Notification.requestPermission();
   if(el)el.textContent=permission==='granted'?'اجازه اعلان فعال شد.':'اجازه اعلان داده نشد.';
   if(permission==='granted')notifyAppointment('CUTCARD','اجازه اعلان فعال شد.','cutcard-notification-test');
- }catch(e){if(el)el.textContent=e.message||'فعال‌سازی اعلان انجام نشد.';if(target==='barber')renderBarberNotificationControl()}
+ }catch(e){
+  if(el){el.dataset.pushStatus='error';el.textContent='ثبت اعلان انجام نشد: '+(e.message||'خطای نامشخص')}
+ }
 }
 renderBarberNotificationControl();
 window.addEventListener('focus',renderBarberNotificationControl);
