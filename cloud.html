@@ -896,7 +896,7 @@ async function scanBarberAppointmentReminders(){
 function startBarberAppointmentMonitor(){if(appointmentMonitorTimer)clearInterval(appointmentMonitorTimer);scanBarberAppointmentReminders();appointmentMonitorTimer=setInterval(scanBarberAppointmentReminders,30000)}
 async function loadCustomerAppointmentLogs(token){const box=$('customerAppointmentLogs');if(!box)return;try{const rows=await call('get_customer_appointment_logs',{p_token:token});box.innerHTML=rows?.length?rows.slice(0,5).map(x=>'<div class="public-appointment-row"><b>'+(x.action==='confirmed'?'نوبت تأیید شد':'درخواست لغو شد')+'</b><div class="appointment-meta">'+fmtAppointmentDate(x.starts_at)+' · '+esc(x.service_name)+'</div><div class="appointment-meta">'+new Date(x.created_at).toLocaleString('fa-IR')+'</div></div>').join(''):'<p class="muted">هنوز تغییری ثبت نشده است.</p>'}catch(e){box.innerHTML='<p class="muted">تاریخچه فعلاً در دسترس نیست.</p>'}}
 async function loadPublicCustomerAppointments(token){
- const rows=await call('get_customer_appointments_v2',{p_token:token}),target=$('customerAppointmentRows');if(!target)return;
+ let rows;try{rows=await call('get_customer_appointments_v2',{p_token:token})}catch(_){rows=await call('get_customer_appointments',{p_token:token})}const target=$('customerAppointmentRows');if(!target)return;
  const active=(rows||[]).find(a=>['pending','confirmed'].includes(a.status)&&new Date(a.starts_at)>new Date());
  const latestConfirmed=(rows||[]).find(a=>a.status==='confirmed');
  const form=$('customerAppointmentForm'),lock=$('customerAppointmentLockMsg');
