@@ -543,12 +543,39 @@ const jalaliDateFmt=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'num
 function jalaliDateParts(date){const p=jalaliDateFmt.formatToParts(date),o={};p.forEach(x=>{if(x.type==='year'||x.type==='month'||x.type==='day')o[x.type]=Number(x.value)});return o}
 function jalaliMonthStart(year,month){const d=new Date(year+621,0,1);for(let i=0;i<390;i++){const x=new Date(d);x.setDate(d.getDate()+i);const p=jalaliDateParts(x);if(p.year===year&&p.month===month&&p.day===1)return x}return new Date()}
 function jalaliDateLabel(date){return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(date)}
-function attachJalaliPicker(inputId,displayId,calendarId){const input=$(inputId),display=$(displayId),cal=$(calendarId);if(!input||!display||!cal||display.dataset.ready)return;display.dataset.ready='1';let view=jalaliDateParts(new Date());
- const render=()=>{const first=jalaliMonthStart(view.year,view.month),offset=(first.getDay()+1)%7,gridStart=new Date(first);gridStart.setDate(first.getDate()-offset);const monthName=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long'}).format(first);let html='<div class="jalali-calendar-head"><button type="button" data-jump="-1">ماه قبل</button><b>'+monthName+' '+String(view.year).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+'</b><button type="button" data-jump="1">ماه بعد</button></div><div class="jalali-calendar-grid"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>';
- for(let i=0;i<42;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);const p=jalaliDateParts(d),iso=localDateValue(d),same=p.year===view.year&&p.month===view.month,sel=iso===input.value;html+='<button type="button" data-date="'+iso+'" class="'+(same?'':'muted')+' '+(sel?'selected':'')+'" '+((input.min&&iso<input.min)||(input.max&&iso>input.max)?'disabled':'')+'>'+String(p.day).replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n])+'</button>'}cal.innerHTML=html+'</div>';
- cal.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{view.month+=Number(b.dataset.jump);if(view.month<1){view.month=12;view.year--}if(view.month>12){view.month=1;view.year++}render()});cal.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{input.value=b.dataset.date;display.textContent=jalaliDateLabel(new Date(b.dataset.date+'T12:00:00'));cal.hidden=true;input.dispatchEvent(new Event('change',{bubbles:true}))});};
- display.onclick=()=>{const p=input.value?jalaliDateParts(new Date(input.value+'T12:00:00')):jalaliDateParts(new Date());view={year:p.year,month:p.month};render();cal.hidden=!cal.hidden};document.addEventListener('click',e=>{if(!e.target.closest('#'+inputId+'Picker'))cal.hidden=true});
- const sync=()=>{display.textContent=input.value?jalaliDateLabel(new Date(input.value+'T12:00:00')):'انتخاب تاریخ شمسی'};input.addEventListener('change',sync);sync();}
+function attachJalaliPicker(inputId,displayId,calendarId){
+ const input=$(inputId),display=$(displayId),cal=$(calendarId);
+ if(!input||!display||!cal||display.dataset.ready)return;
+ display.dataset.ready='1';
+ let view=jalaliDateParts(new Date());
+ const render=()=>{
+  const first=jalaliMonthStart(view.year,view.month);
+  const offset=(first.getDay()+1)%7;
+  const gridStart=new Date(first);gridStart.setDate(first.getDate()-offset);
+  const monthName=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long'}).format(first);
+  let html='<div class="jalali-calendar-head"><button type="button" data-jump="-1">ماه قبل</button><b>'+monthName+' '+fa(view.year)+'</b><button type="button" data-jump="1">ماه بعد</button></div><div class="jalali-calendar-grid"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>';
+  for(let i=0;i<42;i++){
+   const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);
+   const p=jalaliDateParts(d),iso=localDateValue(d),same=p.year===view.year&&p.month===view.month,sel=iso===input.value;
+   html+='<button type="button" data-date="'+iso+'" class="'+(same?'':'muted')+' '+(sel?'selected':'')+'" '+((input.min&&iso<input.min)||(input.max&&iso>input.max)?'disabled':'')+'>'+fa(p.day)+'</button>';
+  }
+  cal.innerHTML=html+'</div>';
+ };
+ cal.addEventListener('click',e=>{
+  const jump=e.target.closest('[data-jump]');
+  if(jump){e.preventDefault();e.stopPropagation();view.month+=Number(jump.dataset.jump);if(view.month<1){view.month=12;view.year--}if(view.month>12){view.month=1;view.year++}render();return;}
+  const day=e.target.closest('[data-date]');
+  if(day&&!day.disabled){e.preventDefault();e.stopPropagation();input.value=day.dataset.date;display.textContent=jalaliDateLabel(new Date(day.dataset.date+'T12:00:00'));cal.hidden=true;input.dispatchEvent(new Event('change',{bubbles:true}));}
+ });
+ display.onclick=e=>{
+  e.preventDefault();e.stopPropagation();
+  const p=input.value?jalaliDateParts(new Date(input.value+'T12:00:00')):jalaliDateParts(new Date());
+  view={year:p.year,month:p.month};render();cal.hidden=!cal.hidden;
+ };
+ document.addEventListener('click',e=>{if(!e.target.closest('#'+inputId+'Picker'))cal.hidden=true;});
+ const sync=()=>{display.textContent=input.value?jalaliDateLabel(new Date(input.value+'T12:00:00')):'انتخاب تاریخ شمسی';};
+ input.addEventListener('change',sync);sync();
+}
 
 function updateBarberPersianDateHint(){
  const input=$('bookingDate'),hint=$('bookingDatePersian');if(!input||!hint||!input.value)return;
