@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111"><title>ساخت کلید اعلان CUTCARD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#f4f1e9;font-family:Tahoma,Arial,sans-serif;padding:22px;line-height:1.9}.wrap{max-width:620px;margin:30px auto}.panel{background:#1b1c21;border:1px solid #393a40;border-radius:18px;padding:22px}h1{font-size:22px;margin:0 0 8px}.muted{color:#b6b5b1;font-size:14px}.btn{border:0;border-radius:12px;padding:13px 18px;background:#d6b66c;color:#171717;font-weight:bold;font-size:15px;width:100%;margin:12px 0;cursor:pointer}.field{margin-top:18px}label{display:block;font-weight:bold;margin-bottom:6px}textarea{width:100%;min-height:74px;direction:ltr;text-align:left;background:#101114;color:#e9e5d9;border:1px solid #45464d;border-radius:10px;padding:12px;resize:vertical;font-size:13px;overflow-wrap:anywhere}.copy{background:#33353c;color:white;border:1px solid #55565e;border-radius:9px;padding:8px 14px;margin-top:7px}.warning{border-right:3px solid #d6b66c;padding:8px 12px;background:#24232a;border-radius:8px;font-size:13px;margin-top:18px}.status{min-height:26px;color:#d6b66c;font-size:14px}
+</style></head>
+<body><main class="wrap"><section class="panel">
+<h1>ساخت کلید اعلان CUTCARD</h1>
+<p class="muted">این صفحه کلیدها را فقط داخل مرورگر همین گوشی تولید می‌کند. هیچ کلیدی به سرور ارسال یا ذخیره نمی‌شود.</p>
+<button class="btn" id="generate">ساخت کلیدهای امن</button><div class="status" id="status" role="status"></div>
+<div class="field"><label for="pub">VAPID Public Key</label><textarea id="pub" readonly placeholder="بعد از ساخت اینجا نمایش داده می‌شود"></textarea><button class="copy" data-copy="pub">کپی کلید عمومی</button></div>
+<div class="field"><label for="priv">VAPID Private Key</label><textarea id="priv" readonly placeholder="بعد از ساخت اینجا نمایش داده می‌شود"></textarea><button class="copy" data-copy="priv">کپی کلید خصوصی</button></div>
+<div class="field"><label for="secret">CUT_CARD_PUSH_SECRET</label><textarea id="secret" readonly placeholder="بعد از ساخت اینجا نمایش داده می‌شود"></textarea><button class="copy" data-copy="secret">کپی کلید محرمانه</button></div>
+<div class="warning">کلید خصوصی و کلید محرمانه را برای هیچ‌کس نفرست و در چت قرار نده. آن‌ها را فقط در بخش Secrets پروژه Supabase وارد کن. اگر صفحه را ببندی، برای دیدن دوباره باید کلیدهای جدید بسازی و همان کلیدهای جدید را در Supabase ثبت کنی.</div>
+</section></main>
+<script>
+const enc = bytes => { let s=''; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''); };
+document.getElementById('generate').addEventListener('click', async()=>{
+ const status=document.getElementById('status'); status.textContent='در حال ساخت...';
+ try{
+  if(!window.isSecureContext || !crypto.subtle) throw new Error('مرورگر باید صفحه را با HTTPS باز کند.');
+  const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const raw=new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey));
+  const jwk=await crypto.subtle.exportKey('jwk',pair.privateKey);
+  const random=new Uint8Array(32); crypto.getRandomValues(random);
+  document.getElementById('pub').value=enc(raw);
+  document.getElementById('priv').value=jwk.d;
+  document.getElementById('secret').value=enc(random);
+  status.textContent='کلیدها ساخته شدند. آن‌ها را در Supabase ثبت کن.';
+ }catch(e){status.textContent='خطا: '+e.message;}
+});
+document.querySelectorAll('[data-copy]').forEach(btn=>btn.addEventListener('click',async()=>{
+ const el=document.getElementById(btn.dataset.copy);
+ if(!el.value)return;
+ try{await navigator.clipboard.writeText(el.value);btn.textContent='کپی شد';setTimeout(()=>btn.textContent='کپی',1600);}
+ catch(e){el.focus();el.select();document.execCommand('copy');btn.textContent='کپی شد';}
+}));
+</script></body></html>
