@@ -534,7 +534,11 @@ const NOTIFICATION_TEMPLATE_DEFAULTS=[
 {template_key:'barber_reminder',label:'یادآوری نوبت برای آرایشگر',title:'یادآوری نوبت',body:'نوبت {{customer_name}} برای {{date_time}} نزدیک است.'},
 {template_key:'customer_confirmed_online',label:'تأیید درخواست آنلاین برای مشتری',title:'نوبتت تأیید شد ✂️',body:'درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉'},
 {template_key:'customer_confirmed_barber',label:'ثبت مستقیم نوبت توسط آرایشگر برای مشتری',title:'یه وقت مخصوص برات ثبت شد ✂️💈',body:'آرایشگرت ساعت {{date_time}} رو برات خالی کرده؛ یادت نره خودت رو سر وقت برسونی ✂️💈'},
-{template_key:'customer_reminder',label:'یادآوری نوبت برای مشتری',title:'یادآوری نوبت ✂️',body:'حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎'}
+{template_key:'customer_reminder',label:'یادآوری نوبت برای مشتری',title:'یادآوری نوبت ✂️',body:'حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎'},
+{template_key:'barber_local_new_request',label:'اعلان داخل برنامه: درخواست جدید برای آرایشگر',title:'درخواست نوبت جدید',body:'{{customer_name}} · {{date_time}}'},
+{template_key:'barber_local_reminder',label:'اعلان داخل برنامه: یادآوری نوبت آرایشگر',title:'یادآوری نوبت آرایشگاه',body:'{{customer_name}} تا ۱۰ دقیقه دیگر نوبت دارد.'},
+{template_key:'customer_local_confirmed',label:'اعلان داخل برنامه: تأیید نوبت مشتری',title:'درخواستت تأیید شد!',body:'آرایشگرت منتظرته 😉 {{date_time}} · {{service_name}}'},
+{template_key:'customer_local_reminder',label:'اعلان داخل برنامه: یادآوری نوبت مشتری',title:'یادآوری نوبت شما',body:'تا ۱۵ دقیقه دیگر نوبت {{service_name}} داری.'}
 ];
 async function loadNotificationTemplates(){
  if(!isAdmin)return;
@@ -914,17 +918,26 @@ async function loadAppointments(){
 }
 $('appointmentListDate').addEventListener('change',()=>loadAppointments().catch(e=>msg(e.message,true)));
 $('refreshAppointments').onclick=()=>loadAppointments().catch(e=>msg(e.message,true));
+let clientNotificationTemplateCache=null;
+async function getClientNotificationMessage(key,fallback,vars={}){
+ try{
+  if(!clientNotificationTemplateCache){const {data,error}=await sb.from('notification_templates').select('template_key,title,body');clientNotificationTemplateCache=new Map(error?[]:(data||[]).map(x=>[x.template_key,x]));}
+  const saved=clientNotificationTemplateCache.get(key),source=saved||fallback;
+  const fill=value=>String(value).replaceAll('{{customer_name}}',vars.customer_name||'مشتری').replaceAll('{{service_name}}',vars.service_name||'خدمت').replaceAll('{{date_time}}',vars.date_time||'').replaceAll('{{shop_name}}',vars.shop_name||'');
+  return {title:fill(source.title),body:fill(source.body)};
+ }catch(e){console.warn('Notification template lookup failed',e);return fallback}
+}
 async function scanBarberAppointmentReminders(){
  if(!selectedShop||!currentUser)return;
  try{
   const rows=await call('list_shop_appointments',{p_shop_id:selectedShop.id,p_from:new Date(Date.now()-60000).toISOString(),p_to:new Date(Date.now()+60*86400000).toISOString()});
   for(const a of rows||[]){
    if(a.status==='pending'&&Date.now()-new Date(a.created_at).getTime()<120000){
-    const key='cutcard_pending_seen_'+a.id;if(!localStorage.getItem(key)){localStorage.setItem(key,'1');await notifyAppointment('درخواست نوبت جدید',a.customer_name+' · '+fmtAppointmentDate(a.starts_at),'cutcard-pending-'+a.id)}
+    const key='cutcard_pending_seen_'+a.id;if(!localStorage.getItem(key)){localStorage.setItem(key,'1');const note=await getClientNotificationMessage('barber_local_new_request',{title:'درخواست نوبت جدید',body:'{{customer_name}} · {{date_time}}'},{customer_name:a.customer_name,date_time:fmtAppointmentDate(a.starts_at)});await notifyAppointment(note.title,note.body,'cutcard-pending-'+a.id)}
    }
    if(a.status==='confirmed'){
     const diff=new Date(a.starts_at).getTime()-Date.now(),key='cutcard_barber_reminder_'+a.id;
-    if(diff<=10*60000&&diff>9*60000&&!localStorage.getItem(key)){localStorage.setItem(key,'1');await notifyAppointment('یادآوری نوبت آرایشگاه',a.customer_name+' تا ۱۰ دقیقه دیگر نوبت دارد.','cutcard-barber-'+a.id)}
+    if(diff<=10*60000&&diff>9*60000&&!localStorage.getItem(key)){localStorage.setItem(key,'1');const note=await getClientNotificationMessage('barber_local_reminder',{title:'یادآوری نوبت آرایشگاه',body:'{{customer_name}} تا ۱۰ دقیقه دیگر نوبت دارد.'},{customer_name:a.customer_name});await notifyAppointment(note.title,note.body,'cutcard-barber-'+a.id)}
    }
   }
  }catch(e){console.warn('Barber appointment reminder scan failed',e)}
@@ -994,9 +1007,9 @@ async function scanCustomerAppointmentReminders(token){
  try{
   const rows=await call('get_customer_appointments',{p_token:token});
   for(const a of rows||[]){
-   const statusKey='cutcard_customer_status_'+a.id,previous=localStorage.getItem(statusKey);if(previous==='pending'&&a.status==='confirmed')await notifyAppointment('درخواستت تأیید شد!','آرایشگرت منتظرته 😉 '+fmtAppointmentDate(a.starts_at)+' · '+a.service_name,'cutcard-confirmed-'+a.id);localStorage.setItem(statusKey,a.status);
+   const statusKey='cutcard_customer_status_'+a.id,previous=localStorage.getItem(statusKey);if(previous==='pending'&&a.status==='confirmed'){const note=await getClientNotificationMessage('customer_local_confirmed',{title:'درخواستت تأیید شد!',body:'آرایشگرت منتظرته 😉 {{date_time}} · {{service_name}}'},{date_time:fmtAppointmentDate(a.starts_at),service_name:a.service_name});await notifyAppointment(note.title,note.body,'cutcard-confirmed-'+a.id)}localStorage.setItem(statusKey,a.status);
    if(a.status!=='confirmed')continue;const diff=new Date(a.starts_at).getTime()-Date.now(),key='cutcard_customer_reminder_'+a.id;
-   if(diff<=15*60000&&diff>14*60000&&!localStorage.getItem(key)){localStorage.setItem(key,'1');await notifyAppointment('یادآوری نوبت شما', 'تا ۱۵ دقیقه دیگر نوبت '+a.service_name+' داری.','cutcard-customer-'+a.id)}
+   if(diff<=15*60000&&diff>14*60000&&!localStorage.getItem(key)){localStorage.setItem(key,'1');const note=await getClientNotificationMessage('customer_local_reminder',{title:'یادآوری نوبت شما',body:'تا ۱۵ دقیقه دیگر نوبت {{service_name}} داری.'},{service_name:a.service_name});await notifyAppointment(note.title,note.body,'cutcard-customer-'+a.id)}
   }
  }catch(e){console.warn('Customer appointment reminder scan failed',e)}
 }
