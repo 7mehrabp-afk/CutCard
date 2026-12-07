@@ -30,4 +30,4 @@ jobs:
             echo "Missing GitHub Actions secret SUPABASE_ACCESS_TOKEN"
             exit 1
           fi
-          supabase functions deploy approve-barber-signup --project-ref pmyxvzpbcckdiryqdmfy
+          supabase functions deploy approve-barber-signup --project-ref pmyxvzpbcckdiryqdmfy --yes
