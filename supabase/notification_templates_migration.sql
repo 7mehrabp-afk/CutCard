@@ -15,7 +15,11 @@ create table if not exists public.notification_templates (
     'barber_reminder',
     'customer_confirmed_online',
     'customer_confirmed_barber',
-    'customer_reminder'
+    'customer_reminder',
+    'barber_local_new_request',
+    'barber_local_reminder',
+    'customer_local_confirmed',
+    'customer_local_reminder'
   )),
   constraint notification_templates_title_length check (char_length(title) between 1 and 120),
   constraint notification_templates_body_length check (char_length(body) between 1 and 500)
@@ -23,12 +27,18 @@ create table if not exists public.notification_templates (
 
 alter table public.notification_templates enable row level security;
 revoke all on public.notification_templates from anon, public;
-grant select, insert, update on public.notification_templates to authenticated;
+grant select on public.notification_templates to anon, authenticated;
+grant insert, update on public.notification_templates to authenticated;
 
 drop policy if exists "notification templates super admin read" on public.notification_templates;
 create policy "notification templates super admin read"
   on public.notification_templates for select to authenticated
   using (public.is_super_admin());
+
+drop policy if exists "notification templates public read" on public.notification_templates;
+create policy "notification templates public read"
+  on public.notification_templates for select to anon, authenticated
+  using (true);
 
 drop policy if exists "notification templates super admin insert" on public.notification_templates;
 create policy "notification templates super admin insert"
@@ -49,5 +59,9 @@ values
  ('barber_reminder','یادآوری نوبت','نوبت {{customer_name}} برای {{date_time}} نزدیک است.','یادآوری نوبت','نوبت {{customer_name}} برای {{date_time}} نزدیک است.'),
  ('customer_confirmed_online','نوبتت تأیید شد ✂️','درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉','نوبتت تأیید شد ✂️','درخواستت تأیید شد! آرایشگرت منتظرته دیر نکنی😉'),
  ('customer_confirmed_barber','یه وقت مخصوص برات ثبت شد ✂️💈','آرایشگرت ساعت {{date_time}} رو برات خالی کرده؛ یادت نره خودت رو سر وقت برسونی ✂️💈','یه وقت مخصوص برات ثبت شد ✂️💈','آرایشگرت ساعت {{date_time}} رو برات خالی کرده؛ یادت نره خودت رو سر وقت برسونی ✂️💈'),
- ('customer_reminder','یادآوری نوبت ✂️','حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎','یادآوری نوبت ✂️','حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎')
+ ('customer_reminder','یادآوری نوبت ✂️','حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎','یادآوری نوبت ✂️','حواست باشه! ✂️ فقط ۱۵ دقیقه تا نوبتت مونده، آرایشگرت منتظرته 😎'),
+ ('barber_local_new_request','درخواست نوبت جدید','{{customer_name}} · {{date_time}}','درخواست نوبت جدید','{{customer_name}} · {{date_time}}'),
+ ('barber_local_reminder','یادآوری نوبت آرایشگاه','{{customer_name}} تا ۱۰ دقیقه دیگر نوبت دارد.','یادآوری نوبت آرایشگاه','{{customer_name}} تا ۱۰ دقیقه دیگر نوبت دارد.'),
+ ('customer_local_confirmed','درخواستت تأیید شد!','آرایشگرت منتظرته 😉 {{date_time}} · {{service_name}}','درخواستت تأیید شد!','آرایشگرت منتظرته 😉 {{date_time}} · {{service_name}}'),
+ ('customer_local_reminder','یادآوری نوبت شما','تا ۱۵ دقیقه دیگر نوبت {{service_name}} داری.','یادآوری نوبت شما','تا ۱۵ دقیقه دیگر نوبت {{service_name}} داری.')
 on conflict (template_key) do nothing;
