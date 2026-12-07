@@ -189,3 +189,38 @@ $$;
 
 revoke all on function public.get_customer_card(uuid) from public;
 grant execute on function public.get_customer_card(uuid) to anon, authenticated;
+
+-- Dedicated queue consumer: keeps thank-you delivery independent from get_customer_card.
+create or replace function public.consume_customer_thank_you_messages(p_token uuid)
+returns integer[]
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_customer_id uuid;
+  v_profile_completed_at timestamptz;
+  v_messages integer[] := '{}'::integer[];
+begin
+  select c.id, c.profile_completed_at, coalesce(c.thank_you_pending,'{}'::integer[])
+    into v_customer_id, v_profile_completed_at, v_messages
+  from public.customers c
+  where c.card_token = p_token
+  for update;
+
+  if v_customer_id is null or v_profile_completed_at is null then
+    return '{}'::integer[];
+  end if;
+
+  if cardinality(v_messages) > 0 then
+    update public.customers
+    set thank_you_pending = '{}'::integer[]
+    where id = v_customer_id;
+  end if;
+
+  return v_messages;
+end;
+$$;
+
+revoke all on function public.consume_customer_thank_you_messages(uuid) from public;
+grant execute on function public.consume_customer_thank_you_messages(uuid) to anon, authenticated;
