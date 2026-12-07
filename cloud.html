@@ -654,8 +654,8 @@ function bindAppointmentRowActions(container,list){
  container.querySelectorAll('[data-appointment-action]').forEach(b=>b.onclick=async()=>{
   const action=b.dataset.appointmentAction;if(action==='cancelled'&&!confirm('این نوبت لغو شود؟'))return;b.disabled=true;
   try{
-   if(action==='cancelled')recentlyCancelledAppointments.set(b.dataset.id,Date.now());
    await call('update_shop_appointment',{p_appointment_id:b.dataset.id,p_status:action,p_internal_note:null});
+   if(action==='cancelled')recentlyCancelledAppointments.set(b.dataset.id,Date.now());
    await loadAppointments();
    if(action==='cancelled')setTimeout(()=>loadAppointments().catch(()=>{}),5100);
   }catch(e){if(action==='cancelled')recentlyCancelledAppointments.delete(b.dataset.id);msg('تغییر وضعیت نوبت انجام نشد: '+e.message,true);b.disabled=false}
