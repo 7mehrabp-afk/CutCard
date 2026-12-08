@@ -32,16 +32,32 @@ Deno.serve(async (req) => {
   const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   // Gift cards are sent directly to the QR-card owner's registered push subscriptions.
+  // Retry briefly because the database HTTP queue can dispatch before the issuing RPC transaction is fully visible.
   if (isGiftEvent) {
-    const { data: gift, error: giftError } = await sb
-      .from("gift_cards")
-      .select("id,shop_id,customer_id,code,gift_type,amount,service_name,expires_at,status,customers(name,card_token),shops(name)")
-      .eq("id", body.gift_card_id).eq("shop_id", body.shop_id).maybeSingle();
-    if (giftError || !gift || !gift.customer_id || gift.status !== "active" || (gift.expires_at && new Date(gift.expires_at).getTime() <= Date.now())) {
+    let gift: any = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const result = await sb.from("gift_cards")
+        .select("id,shop_id,customer_id,code,gift_type,amount,service_name,expires_at,status")
+        .eq("id", body.gift_card_id).eq("shop_id", body.shop_id).maybeSingle();
+      if (result.error) {
+        console.error("Gift card lookup failed", result.error);
+        return json({ error: "Gift card lookup failed" }, 500);
+      }
+      gift = result.data;
+      if (gift) break;
+      if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    if (!gift || !gift.customer_id || gift.status !== "active" || (gift.expires_at && new Date(gift.expires_at).getTime() <= Date.now())) {
       return json({ error: "Active assigned gift card not found" }, 404);
     }
-    const customer = Array.isArray(gift.customers) ? gift.customers[0] : gift.customers;
-    const shop = Array.isArray(gift.shops) ? gift.shops[0] : gift.shops;
+    const [{ data: customer, error: customerError }, { data: shop, error: shopError }] = await Promise.all([
+      sb.from("customers").select("name,card_token").eq("id", gift.customer_id).eq("shop_id", body.shop_id).maybeSingle(),
+      sb.from("shops").select("name").eq("id", body.shop_id).maybeSingle(),
+    ]);
+    if (customerError || shopError) {
+      console.error("Gift recipient lookup failed", customerError ?? shopError);
+      return json({ error: "Gift recipient lookup failed" }, 500);
+    }
     if (!customer?.card_token) return json({ error: "Gift recipient card not found" }, 404);
     const { data: subscriptions, error: subError } = await sb
       .from("customer_push_subscriptions")
@@ -96,7 +112,7 @@ Deno.serve(async (req) => {
         } else console.error("Customer gift push send failed", error);
       }
     }
-    return json({ sent, removed, event_type: "gift_received" });
+    return json({ sent, removed, event_type: "gift_received", no_subscription: !subscriptions?.length });
   }
 
   const { data: appointment, error: appointmentError } = await sb
