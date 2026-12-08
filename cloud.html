@@ -453,6 +453,37 @@ function msg(t,err=false){$('globalMsg').textContent=t;$('globalMsg').className=
 function fail(e){msg(e?.message||String(e),true)}
 async function call(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 async function loadBarberProfile(){try{const p=await call('get_my_barber_profile');const v=Array.isArray(p)?p[0]:p;if(!v)return;$('barberDisplayName').value=v.display_name||'';$('barberAvatar').innerHTML=PROFILE_AVATARS.map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('');$('barberAvatar').value=v.avatar||'man';$('barberAccent').value=v.accent||'#c49a55';$('barberAvatarPreview').innerHTML=avatarFace($('barberAvatar').value);$('barberProfilePreviewName').textContent=$('barberDisplayName').value;$('barberDisplayName').oninput=()=>$('barberProfilePreviewName').textContent=$('barberDisplayName').value;$('barberAvatar').onchange=()=>$('barberAvatarPreview').innerHTML=avatarFace($('barberAvatar').value);$('barberAccent').onchange=()=>$('barberAvatarPreview').style.background=$('barberAccent').value+'33';$('saveBarberProfile').onclick=async()=>{try{$('barberProfileMsg').textContent='در حال ذخیره...';await call('update_my_barber_profile',{p_display_name:$('barberDisplayName').value.trim(),p_avatar:$('barberAvatar').value,p_accent:$('barberAccent').value});$('barberProfileMsg').textContent='پروفایل ذخیره شد.';$('who').textContent='حساب: '+(currentUser?.email||'')+' · '+$('barberDisplayName').value.trim()}catch(e){$('barberProfileMsg').textContent=e.message}};}catch(e){$('barberProfileMsg').textContent='برای فعال شدن این بخش، migration پروفایل آرایشگر باید اجرا شود.'}}
+function subscriptionDaysRemaining(shop){
+ if(!shop?.expires_at)return null;
+ return Math.max(0,Math.ceil((new Date(shop.expires_at).getTime()-Date.now())/86400000));
+}
+let barberLastSeenTimer=null;
+async function touchBarberLastSeen(){
+ if(isAdmin||!currentUser||document.visibilityState!=='visible')return;
+ try{await call('touch_barber_last_seen')}catch(e){console.warn('last-seen update failed',e)}
+}
+function startBarberLastSeenTracking(){
+ if(isAdmin||!currentUser)return;
+ touchBarberLastSeen();
+ if(barberLastSeenTimer)clearInterval(barberLastSeenTimer);
+ barberLastSeenTimer=setInterval(touchBarberLastSeen,5*60*1000);
+ if(!window.__cutcardLastSeenListener){
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')touchBarberLastSeen()});
+  window.addEventListener('focus',touchBarberLastSeen);
+  window.__cutcardLastSeenListener=true;
+ }
+}
+function formatBarberLastSeen(value){
+ if(!value)return 'هنوز بازدیدی ثبت نشده';
+ const ms=Math.max(0,Date.now()-new Date(value).getTime()),mins=Math.floor(ms/60000),hours=Math.floor(ms/3600000),days=Math.floor(ms/86400000);
+ if(mins<1)return 'همین الان';
+ if(mins<60)return mins.toLocaleString('fa-IR')+' دقیقه پیش';
+ if(hours<24)return hours.toLocaleString('fa-IR')+' ساعت پیش';
+ if(days===1)return 'دیروز';
+ if(days<30)return days.toLocaleString('fa-IR')+' روز پیش';
+ const months=Math.floor(days/30);
+ return months.toLocaleString('fa-IR')+' ماه پیش';
+}
 async function load(){
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;currentUser=session?.user||null;const user=currentUser;
  $('waitingApproval').classList.add('hidden');
@@ -460,6 +491,7 @@ async function load(){
  $('auth').classList.add('hidden');$('logout').classList.remove('hidden');
  isAdmin=await call('is_super_admin');
  if(!isAdmin){const approval=await call('my_barber_approval_status');if(approval!=='approved'){$('app').classList.add('hidden');$('waitingApproval').classList.remove('hidden');$('waitingApprovalText').textContent=approval==='rejected'?'درخواست عضویتت در حال حاضر تأیید نشده است. برای پیگیری با مدیریت CUTCARD تماس بگیر.':'درخواستت با موفقیت ثبت شده. پس از تأیید مدیران، بخش مدیریت مشتری‌هات برات باز می‌شه.';return}}
+ if(!isAdmin)startBarberLastSeenTracking();
  $('app').classList.remove('hidden');$('cardDesignPanel').classList.toggle('hidden',!isAdmin);$('barberProfilePanel').classList.toggle('hidden',isAdmin);
  $('who').textContent='حساب: '+user.email+' · نقش: '+(isAdmin?'مدیر کل':'آرایشگر');
  $('createShopBox').classList.toggle('hidden',!isAdmin);$('shopsTab').classList.toggle('hidden',!isAdmin);$('barberRequestsPanel').classList.toggle('hidden',!isAdmin);$('barberAccountsPanel').classList.toggle('hidden',!isAdmin);$('passwordRecoveryAdminPanel').classList.toggle('hidden',!isAdmin);
@@ -478,7 +510,7 @@ function renderDashboardOverview(){
  ]:[
   ['آرایشگاه من',shops.length,'مجموع آرایشگاه‌های متصل'],
   ['وضعیت اشتراک',active.length?'فعال':'تعلیق','وضعیت دسترسی فعلی'],
-  ['مدت پلن',shops.reduce((n,s)=>n+Number(s.plan_months||0),0)+' ماه','مدت پلن ثبت‌شده'],
+  ['روز باقی‌مانده',(()=>{const d=subscriptionDaysRemaining(shops[0]);return d===null?'—':d===0?'منقضی':d.toLocaleString('fa-IR')+' روز'})(),shops[0]?.expires_at?'انقضا: '+new Date(shops[0].expires_at).toLocaleDateString('fa-IR')+' · پلن '+Number(shops[0].plan_months||0)+' ماه':'تاریخ انقضا ثبت نشده'],
   ['مهر هر مراجعه',shops[0]?.stamps_per_visit??'—','تنظیم فعلی کارت وفاداری']
  ];
  $('dashboardStats').innerHTML=stats.map(([label,value,note])=>'<article class="dashboard-stat"><div class="dashboard-stat-label">'+esc(label)+'</div><div class="dashboard-stat-value">'+esc(String(value))+'</div><div class="dashboard-stat-note">'+esc(note)+'</div></article>').join('');
@@ -504,7 +536,7 @@ function renderBarberAccounts(){
  const pageSize=6,totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
  barberAccountsPage=Math.min(barberAccountsPage,totalPages-1);
  const visible=filtered.slice(barberAccountsPage*pageSize,(barberAccountsPage+1)*pageSize);
- $('barberAccountRows').innerHTML=visible.length?visible.map(u=>'<div style="padding:12px;border:1px solid #343a42;border-radius:12px;margin:8px 0"><b>'+esc(u.email)+'</b><div class="muted">شماره: '+esc(u.phone||'ثبت نشده')+' · آرایشگاه‌های متعلق به حساب: '+Number(u.shop_count||0)+' · ثبت‌نام: '+(u.created_at?new Date(u.created_at).toLocaleDateString('fa-IR'):'—')+'</div><button class="btn" style="background:#762727;border-color:#a44;color:#fff" data-delete-barber-account="'+u.user_id+'">حذف کامل حساب و تمام اطلاعات</button></div>').join(''):'<p class="muted">'+(query?'حسابی با این مشخصات پیدا نشد.':'حساب آرایشگری وجود ندارد.')+'</p>';
+ $('barberAccountRows').innerHTML=visible.length?visible.map(u=>'<div style="padding:12px;border:1px solid #343a42;border-radius:12px;margin:8px 0"><b>'+esc(u.email)+'</b><div class="muted">شماره: '+esc(u.phone||'ثبت نشده')+' · آرایشگاه‌های متعلق به حساب: '+Number(u.shop_count||0)+' · ثبت‌نام: '+(u.created_at?new Date(u.created_at).toLocaleDateString('fa-IR'):'—')+'</div><div class="muted" style="margin:7px 0;color:#e5c27b">آخرین بازدید: '+esc(formatBarberLastSeen(u.last_seen_at))+(u.last_seen_at?' · '+new Date(u.last_seen_at).toLocaleString('fa-IR'):'')+'</div><button class="btn" style="background:#762727;border-color:#a44;color:#fff" data-delete-barber-account="'+u.user_id+'">حذف کامل حساب و تمام اطلاعات</button></div>').join(''):'<p class="muted">'+(query?'حسابی با این مشخصات پیدا نشد.':'حساب آرایشگری وجود ندارد.')+'</p>';
  $('barberAccountsPageInfo').textContent=filtered.length?('نمایش '+(barberAccountsPage*pageSize+1)+' تا '+Math.min((barberAccountsPage+1)*pageSize,filtered.length)+' از '+filtered.length+' حساب'):'۰ حساب';
  $('barberAccountsPrev').disabled=barberAccountsPage===0;
  $('barberAccountsNext').disabled=barberAccountsPage>=totalPages-1;
