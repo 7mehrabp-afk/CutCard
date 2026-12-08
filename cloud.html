@@ -646,7 +646,46 @@ $('customerSearch').addEventListener('input',()=>{customerPage=1;renderCustomerL
 function normalizeCustomerSearch(value){return String(value||'').toLocaleLowerCase().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()]/g,'')}
 function renderBookingCustomerPicker(){const input=$('bookingCustomerSearch'),results=$('bookingCustomerResults'),select=$('bookingCustomer');if(!input||!results||!select)return;const query=normalizeCustomerSearch(input.value.trim()),selected=customerCache.find(c=>c.id===select.value);const matches=customerCache.filter(c=>{const name=normalizeCustomerSearch((c.profile_display_name||c.name||'')+' '+(c.name||'')),phone=normalizeCustomerSearch(c.phone||'');return !query||name.includes(query)||phone.includes(query)}).slice(0,40);$('bookingCustomerCount').textContent=matches.length.toLocaleString('fa-IR')+' مشتری';results.innerHTML=matches.length?matches.map(c=>'<button type="button" class="booking-customer-option '+(selected?.id===c.id?'selected':'')+'" data-booking-customer="'+esc(c.id)+'"><span class="profile-badge" style="background:'+(c.profile_accent||'#c49a55')+'33">'+avatarFace(c.profile_avatar)+'</span><span class="booking-customer-option-copy"><strong>'+esc(c.profile_display_name||c.name)+'</strong><small>'+esc(c.phone||'شماره ثبت نشده')+'</small></span><span class="booking-customer-option-stamps">'+Number(c.stamps||0).toLocaleString('fa-IR')+' مهر</span></button>').join(''):'<div class="booking-customer-empty">مشتری‌ای با این نام یا شماره پیدا نشد.</div>';results.querySelectorAll('[data-booking-customer]').forEach(button=>button.onclick=()=>{select.value=button.dataset.bookingCustomer;select.dispatchEvent(new Event('change'));input.value='';bookingPicker?.classList.remove('open');input.setAttribute('aria-expanded','false');const chosen=customerCache.find(c=>c.id===select.value);renderBookingCustomerPicker();if(chosen)$('bookingCustomerSelected').innerHTML='<span class="selected-name">'+esc(chosen.profile_display_name||chosen.name)+'</span><span class="selected-phone">'+esc(chosen.phone||'')+'</span>';});if(!selected){$('bookingCustomerSelected').classList.remove('has-selection');$('bookingCustomerSelected').textContent='هنوز مشتری انتخاب نشده'}else{$('bookingCustomerSelected').classList.add('has-selection');$('bookingCustomerSelected').innerHTML='<span class="selected-name">'+esc(selected.profile_display_name||selected.name)+'</span><span class="selected-phone">'+esc(selected.phone||'')+'</span>'}}
 const bookingPicker=$('bookingCustomerPicker'),bookingSearch=$('bookingCustomerSearch');let bookingSearchWasFocused=false;bookingSearch?.addEventListener('focus',()=>{bookingPicker?.classList.add('open');bookingSearch.setAttribute('aria-expanded','true');renderBookingCustomerPicker()});bookingSearch?.addEventListener('pointerdown',()=>{bookingSearchWasFocused=document.activeElement===bookingSearch});bookingSearch?.addEventListener('click',()=>{if(bookingSearchWasFocused){const willOpen=!bookingPicker?.classList.contains('open');bookingPicker?.classList.toggle('open',willOpen);bookingSearch.setAttribute('aria-expanded',String(willOpen));if(willOpen)renderBookingCustomerPicker();else{bookingSearch.blur();bookingSearchWasFocused=false}}else{bookingPicker?.classList.add('open');bookingSearch.setAttribute('aria-expanded','true')}bookingSearchWasFocused=false});bookingSearch?.addEventListener('input',()=>{bookingPicker?.classList.add('open');bookingSearch.setAttribute('aria-expanded','true');renderBookingCustomerPicker()});
-async function loadCustomers(){if(!selectedShop)return;try{const data=await call('list_shop_customers',{p_shop_id:selectedShop.id});customerCache=Array.isArray(data)?data:[];$('customerReferrer').innerHTML='<option value="">بدون معرف</option>'+customerCache.map(c=>'<option value="'+c.id+'">'+esc(c.profile_display_name||c.name)+'</option>').join('');if($('bookingCustomer')){const previous=$('bookingCustomer').value;$('bookingCustomer').innerHTML='<option value="">انتخاب مشتری</option>'+customerCache.map(c=>'<option value="'+c.id+'">'+esc(c.profile_display_name||c.name)+' · '+esc(c.phone||'بدون شماره')+'</option>').join('');if(customerCache.some(c=>c.id===previous))$('bookingCustomer').value=previous;renderBookingCustomerPicker()}renderCustomerList();$('customerLoadError')?.classList.add('hidden')}catch(e){customerCache=[];renderCustomerList();const errorText=e?.message||String(e);const errorBox=$('customerLoadError');if(errorBox){errorBox.textContent='بارگذاری مشتری‌ها ناموفق بود: '+errorText;errorBox.classList.remove('hidden')}$('customerRows').innerHTML='<tr><td colspan="4" class="error">خطا در دریافت فهرست مشتری‌ها؛ متن خطا بالای جدول نمایش داده شده.</td></tr>';$('customerResultCount').textContent='خطا در بارگذاری';$('customerTotalCount').textContent='—';$('customerNearRewardCount').textContent='—';throw e}}
+async function loadCustomers(){
+ if(!selectedShop)return;
+ try{
+  let data=null,rpcError=null;
+  try{
+   data=await call('list_shop_customers',{p_shop_id:selectedShop.id});
+  }catch(err){
+   rpcError=err;
+   const fallback=await sb.from('customers')
+    .select('id,name,phone,stamps,completed_cards,card_token,profile_display_name,profile_avatar,profile_accent,created_at')
+    .eq('shop_id',selectedShop.id).order('created_at');
+   if(fallback.error)throw new Error('RPC: '+(err?.message||err)+' | Query: '+fallback.error.message);
+   data=fallback.data||[];
+  }
+  customerCache=Array.isArray(data)?data:[];
+  $('customerReferrer').innerHTML='<option value="">بدون معرف</option>'+customerCache.map(c=>'<option value="'+c.id+'">'+esc(c.profile_display_name||c.name)+'</option>').join('');
+  if($('bookingCustomer')){
+   const previous=$('bookingCustomer').value;
+   $('bookingCustomer').innerHTML='<option value="">انتخاب مشتری</option>'+customerCache.map(c=>'<option value="'+c.id+'">'+esc(c.profile_display_name||c.name)+' · '+esc(c.phone||'بدون شماره')+'</option>').join('');
+   if(customerCache.some(c=>c.id===previous))$('bookingCustomer').value=previous;
+   renderBookingCustomerPicker();
+  }
+  renderCustomerList();
+  $('customerLoadError')?.classList.add('hidden');
+  if(rpcError&&customerCache.length===0){
+   const errorBox=$('customerLoadError');
+   if(errorBox){errorBox.textContent='ارتباط امن فهرست مشتری‌ها خطا داد؛ فهرست مستقیم بارگذاری شد.';errorBox.classList.remove('hidden')}
+  }
+ }catch(e){
+  customerCache=[];
+  renderCustomerList();
+  const errorText=e?.message||String(e);
+  const errorBox=$('customerLoadError');
+  if(errorBox){errorBox.textContent='بارگذاری مشتری‌ها ناموفق بود: '+errorText;errorBox.classList.remove('hidden')}
+  $('customerRows').innerHTML='<tr><td colspan="4" class="error">خطا در دریافت فهرست مشتری‌ها؛ اطلاعات حذف نشده‌اند. متن خطا بالای جدول است.</td></tr>';
+  $('customerResultCount').textContent='خطا در بارگذاری';
+  $('customerTotalCount').textContent='—';
+  $('customerNearRewardCount').textContent='—';
+ }
+}
 let bulkStampCustomerId=null;function openBulkStampModal(c){if(!isAdmin||!c)return;bulkStampCustomerId=c.id;$('bulkStampCustomer').textContent='مشتری: '+(c.profile_display_name||c.name)+' · وضعیت فعلی: '+c.stamps+' / '+selectedShop.stamp_goal;$('bulkStampAmount').value=50;$('bulkStampDirection').value='add';$('bulkStampMsg').textContent='';$('bulkStampModal').classList.remove('hidden');$('bulkStampModal').style.display='grid'}function closeBulkStampModal(){bulkStampCustomerId=null;$('bulkStampModal').classList.add('hidden');$('bulkStampModal').style.display='none'}$('cancelBulkStamp').onclick=closeBulkStampModal;$('bulkStampModal').addEventListener('click',e=>{if(e.target.id==='bulkStampModal')closeBulkStampModal()});$('confirmBulkStamp').onclick=async()=>{if(!isAdmin||!bulkStampCustomerId)return;const rawAmount=Number($('bulkStampAmount').value);if(!Number.isInteger(rawAmount)||rawAmount<1||rawAmount>10000){$('bulkStampMsg').textContent='عدد باید بین ۱ تا ۱۰٬۰۰۰ باشد.';return}const direction=$('bulkStampDirection').value;const amount=direction==='remove'?-rawAmount:rawAmount;const btn=$('confirmBulkStamp');btn.disabled=true;btn.textContent='در حال اعمال...';try{const result=await call('admin_add_customer_stamps',{p_customer_id:bulkStampCustomerId,p_amount:amount});closeBulkStampModal();await loadCustomers();msg(rawAmount.toLocaleString('fa-IR')+' مهر '+(direction==='remove'?'کم':'اضافه')+' شد. کارت‌های تکمیل‌شده: '+Number(result?.completed_cards||0).toLocaleString('fa-IR'))}catch(e){$('bulkStampMsg').textContent='خطا: '+e.message}finally{btn.disabled=false;btn.textContent='اعمال مهرها'}}
 function openCustomerEditor(c){if(!c)return;$('editCustomerId').value=c.id;$('editCustomerLegalName').value=c.name||'';$('editCustomerProfileName').value=c.profile_display_name||c.name||'';$('editCustomerAvatar').innerHTML=PROFILE_AVATARS.map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('');$('editCustomerAvatar').value=c.profile_avatar||'youngman';$('editCustomerAccent').value=c.profile_accent||'#c49a55';$('editCustomerAvatarPreview').innerHTML=avatarFace($('editCustomerAvatar').value);$('editCustomerAvatarPreview').style.background=$('editCustomerAccent').value+'33';$('editCustomerAvatar').onchange=()=>$('editCustomerAvatarPreview').innerHTML=avatarFace($('editCustomerAvatar').value);$('editCustomerAccent').onchange=()=>$('editCustomerAvatarPreview').style.background=$('editCustomerAccent').value+'33';$('editCustomerMsg').textContent='';$('editCustomerModal').classList.remove('hidden');$('editCustomerModal').style.display='grid'}
 function closeCustomerEditor(){$('editCustomerModal').classList.add('hidden');$('editCustomerModal').style.display='none'}
@@ -796,6 +835,12 @@ function attachJalaliPicker(inputId,displayId,calendarId){
  if(!input||!display||!cal)return;
  let view=jalaliDateParts(new Date());
  if(!input.value)input.value=localDateValue();
+ const sync=()=>{
+  display.textContent=input.value?jalaliDateLabel(new Date(input.value+'T12:00:00')):'انتخاب تاریخ شمسی';
+  display.setAttribute('aria-expanded',String(!cal.hidden));
+  if(input.value){const p=jalaliDateParts(new Date(input.value+'T12:00:00'));view={year:p.year,month:p.month};}
+  if(!cal.hidden)render();
+ };
  const render=()=>{
   const first=jalaliMonthStart(view.year,view.month),offset=(first.getDay()+1)%7,gridStart=new Date(first);
   gridStart.setDate(first.getDate()-offset);
@@ -806,38 +851,43 @@ function attachJalaliPicker(inputId,displayId,calendarId){
   for(let i=0;i<42;i++){const d=new Date(gridStart);d.setDate(gridStart.getDate()+i);const p=jalaliDateParts(d),iso=localDateValue(d),same=p.year===view.year&&p.month===view.month,sel=iso===input.value;html+='<button type="button" data-date="'+iso+'" class="'+(same?'':'muted')+' '+(sel?'selected':'')+'" '+((input.min&&iso<input.min)||(input.max&&iso>input.max)?'disabled':'')+'>'+faNumber(p.day)+'</button>'}
   cal.innerHTML=html+'</div>';
  };
- const openPicker=e=>{
-  e.preventDefault();e.stopPropagation();
-  if(!input.value)input.value=localDateValue();
-  const p=jalaliDateParts(new Date(input.value+'T12:00:00'));view={year:p.year,month:p.month};
-  render();cal.hidden=false;cal.style.display='block';cal.style.visibility='visible';
- };
- if(display.dataset.pickerReady==='1')return;
- display.dataset.pickerReady='1';display.type='button';
- display.addEventListener('click',openPicker);
- display.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){openPicker(e)}});
- if(inputId==='bookingDate'){
-  const picker=document.getElementById('bookingDatePicker');
-  picker?.addEventListener('click',e=>{
-   const step=e.target.closest('[data-day-step]');if(!step)return;
+ if(display.dataset.pickerReady!=='1'){
+  display.dataset.pickerReady='1';
+  display.type='button';
+  display.setAttribute('aria-controls',calendarId);
+  display.addEventListener('click',e=>{
    e.preventDefault();e.stopPropagation();
-   const base=input.value?new Date(input.value+'T12:00:00'):new Date();
-   base.setDate(base.getDate()+Number(step.dataset.dayStep));
-   const next=localDateValue(base);
-   if((input.min&&next<input.min)||(input.max&&next>input.max))return;
-   input.value=next;input.dispatchEvent(new Event('change',{bubbles:true}));
+   if(!input.value)input.value=localDateValue();
+   const p=jalaliDateParts(new Date(input.value+'T12:00:00'));view={year:p.year,month:p.month};
+   render();cal.hidden=false;display.setAttribute('aria-expanded','true');
   });
+  if(inputId==='bookingDate'){
+   const picker=document.getElementById('bookingDatePicker');
+   picker?.addEventListener('click',e=>{
+    const step=e.target.closest('[data-day-step]');if(!step)return;
+    e.preventDefault();e.stopPropagation();
+    const base=input.value?new Date(input.value+'T12:00:00'):new Date();
+    base.setDate(base.getDate()+Number(step.dataset.dayStep));
+    const next=localDateValue(base);
+    if((input.min&&next<input.min)||(input.max&&next>input.max))return;
+    input.value=next;input.dispatchEvent(new Event('change',{bubbles:true}));
+   });
+  }
+  cal.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();
+   const jump=e.target.closest('[data-jump]');
+   if(jump){view.month+=Number(jump.dataset.jump);if(view.month<1){view.month=12;view.year--}if(view.month>12){view.month=1;view.year++}render();return;}
+   const day=e.target.closest('[data-date]');
+   if(day&&!day.disabled){input.value=day.dataset.date;cal.hidden=true;input.dispatchEvent(new Event('change',{bubbles:true}));}
+  });
+  document.addEventListener('click',e=>{
+   if(!e.target.closest('#'+inputId+'Picker')&&!e.target.closest('#'+displayId)){
+    cal.hidden=true;display.setAttribute('aria-expanded','false');
+   }
+  });
+  input.addEventListener('change',sync);
  }
- cal.addEventListener('click',e=>{
-  e.preventDefault();e.stopPropagation();
-  const jump=e.target.closest('[data-jump]');
-  if(jump){view.month+=Number(jump.dataset.jump);if(view.month<1){view.month=12;view.year--}if(view.month>12){view.month=1;view.year++}render();return;}
-  const day=e.target.closest('[data-date]');
-  if(day&&!day.disabled){input.value=day.dataset.date;display.textContent=jalaliDateLabel(new Date(day.dataset.date+'T12:00:00'));cal.hidden=true;cal.style.display='';input.dispatchEvent(new Event('change',{bubbles:true}));}
- });
- document.addEventListener('click',e=>{if(!e.target.closest('#'+inputId+'Picker')&&!e.target.closest('#'+displayId)){cal.hidden=true;cal.style.display='';}});
- const sync=()=>{display.textContent=input.value?jalaliDateLabel(new Date(input.value+'T12:00:00')):'انتخاب تاریخ شمسی';if(input.value){const p=jalaliDateParts(new Date(input.value+'T12:00:00'));view={year:p.year,month:p.month};}if(!cal.hidden)render();};
- input.addEventListener('change',sync);sync();
+ sync();
 }
 function updateBarberPersianDateHint(){
  const input=$('bookingDate'),hint=$('bookingDatePersian');if(!input||!hint||!input.value)return;
