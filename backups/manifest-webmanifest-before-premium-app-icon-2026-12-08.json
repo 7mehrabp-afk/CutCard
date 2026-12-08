@@ -1,0 +1,28 @@
+{
+  "id": "./cloud.html",
+  "name": "CUTCARD – پنل آرایشگر",
+  "short_name": "CUTCARD",
+  "description": "مدیریت مشتری‌ها و کارت وفاداری آرایشگاه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./cloud.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0f11",
+  "theme_color": "#101113",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
