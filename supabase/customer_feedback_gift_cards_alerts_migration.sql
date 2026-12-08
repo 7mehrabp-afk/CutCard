@@ -194,7 +194,7 @@ begin
     raise exception 'not_allowed';
   end if;
 
-  if p_gift_type not in ('credit','service') then raise exception 'invalid_gift_type'; end if;
+  if p_gift_type is null or p_gift_type not in ('credit','service') then raise exception 'invalid_gift_type'; end if;
   if p_expires_at is not null and p_expires_at <= now() then raise exception 'invalid_expiry'; end if;
   if v_name is not null and char_length(v_name) > 80 then raise exception 'recipient_name_too_long'; end if;
   if v_phone is not null and char_length(v_phone) > 30 then raise exception 'recipient_phone_too_long'; end if;
