@@ -25,10 +25,80 @@ Deno.serve(async (req) => {
   if (!publicKey || !privateKey) return json({ error: "VAPID keys are not configured" }, 503);
 
   const body = await req.json().catch(() => null);
-  if (!body?.shop_id || !body?.appointment_id || !["new_request", "confirmed", "reminder"].includes(body?.event_type)) {
+  const isGiftEvent = body?.event_type === "gift_received";
+  if (!body?.shop_id || (isGiftEvent ? !body?.gift_card_id : (!body?.appointment_id || !["new_request", "confirmed", "reminder"].includes(body?.event_type)))) {
     return json({ error: "Invalid payload" }, 400);
   }
   const sb = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+  // Gift cards are sent directly to the QR-card owner's registered push subscriptions.
+  if (isGiftEvent) {
+    const { data: gift, error: giftError } = await sb
+      .from("gift_cards")
+      .select("id,shop_id,customer_id,code,gift_type,amount,service_name,expires_at,status,customers(name,card_token),shops(name)")
+      .eq("id", body.gift_card_id).eq("shop_id", body.shop_id).maybeSingle();
+    if (giftError || !gift || !gift.customer_id || gift.status !== "active" || (gift.expires_at && new Date(gift.expires_at).getTime() <= Date.now())) {
+      return json({ error: "Active assigned gift card not found" }, 404);
+    }
+    const customer = Array.isArray(gift.customers) ? gift.customers[0] : gift.customers;
+    const shop = Array.isArray(gift.shops) ? gift.shops[0] : gift.shops;
+    if (!customer?.card_token) return json({ error: "Gift recipient card not found" }, 404);
+    const { data: subscriptions, error: subError } = await sb
+      .from("customer_push_subscriptions")
+      .select("id,subscription")
+      .eq("shop_id", body.shop_id)
+      .eq("customer_id", gift.customer_id);
+    if (subError) return json({ error: subError.message }, 500);
+
+    const { data: templateRows, error: templateError } = await sb
+      .from("notification_templates").select("template_key,title,body").eq("template_key", "customer_gift_received").limit(1);
+    if (templateError) console.warn("Gift notification template unavailable; using built-in default", templateError);
+    const saved = templateRows?.[0] as { title: string; body: string } | undefined;
+    const expiry = gift.expires_at
+      ? new Date(gift.expires_at).toLocaleDateString("fa-IR", { dateStyle: "long" })
+      : "بدون تاریخ انقضا";
+    const variables: Record<string, string> = {
+      customer_name: customer.name ?? "مشتری عزیز",
+      shop_name: shop?.name ?? "سالن",
+      gift_code: gift.code,
+      gift_amount: gift.gift_type === "credit" ? new Intl.NumberFormat("fa-IR").format(Number(gift.amount ?? 0)) + " تومان" : "",
+      gift_service: gift.gift_type === "service" ? (gift.service_name ?? "خدمت هدیه") : "",
+      expiry_date: expiry,
+    };
+    const fallback = {
+      title: "🎁 وای! یه کارت هدیه برات اومده!",
+      body: "تبریک {{customer_name}}! 🎉 یه هدیه ویژه از {{shop_name}} دریافت کردی؛ هر وقت خواستی می‌تونی ازش استفاده کنی. 🎁✨",
+    };
+    const fill = (value: string) => {
+      let output = String(value);
+      for (const [key, replacement] of Object.entries(variables)) {
+        output = output.replaceAll("{{" + key + "}}", replacement).replaceAll("{{ " + key + " }}", replacement).replaceAll("{" + key + "}", replacement);
+      }
+      return output;
+    };
+    const message = { title: fill(saved?.title ?? fallback.title), body: fill(saved?.body ?? fallback.body) };
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+    let sent = 0, removed = 0;
+    for (const sub of subscriptions ?? []) {
+      try {
+        await webpush.sendNotification(sub.subscription, JSON.stringify({
+          title: message.title,
+          body: message.body,
+          tag: "cutcard-customer-gift-" + gift.id,
+          url: "./cloud.html?card=" + encodeURIComponent(customer.card_token),
+        }));
+        sent++;
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await sb.from("customer_push_subscriptions").delete().eq("id", sub.id);
+          removed++;
+        } else console.error("Customer gift push send failed", error);
+      }
+    }
+    return json({ sent, removed, event_type: "gift_received" });
+  }
+
   const { data: appointment, error: appointmentError } = await sb
     .from("appointments")
     .select("id,shop_id,customer_id,service_name,starts_at,status,booking_source,customers(name,card_token),shops(name)")
