@@ -153,3 +153,9 @@ REVOKE ALL ON FUNCTION public.create_password_recovery_request(text,text) FROM P
 GRANT EXECUTE ON FUNCTION public.check_barber_signup_duplicate(text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.record_barber_signup_request(text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.create_password_recovery_request(text,text) TO service_role;
+
+
+-- 2026-12-08: recovery-email status is also updated only through the
+-- Turnstile-verified Edge Function gateway, never through a public RPC.
+REVOKE ALL ON FUNCTION public.mark_password_recovery_email_sent(text,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_password_recovery_email_sent(text,text) TO service_role;
