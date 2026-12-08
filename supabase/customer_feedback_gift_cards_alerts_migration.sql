@@ -44,6 +44,11 @@ create index if not exists gift_cards_shop_created_idx
   on public.gift_cards (shop_id, created_at desc);
 create index if not exists gift_cards_shop_status_idx
   on public.gift_cards (shop_id, status, expires_at);
+create index if not exists appointment_feedback_customer_idx on public.appointment_feedback (customer_id);
+create index if not exists gift_cards_customer_idx on public.gift_cards (customer_id);
+create index if not exists gift_cards_created_by_idx on public.gift_cards (created_by);
+create index if not exists gift_cards_redeemed_by_customer_idx on public.gift_cards (redeemed_by_customer_id);
+create index if not exists appointments_shop_completed_customer_start_idx on public.appointments (shop_id, customer_id, starts_at desc) where status='completed';
 
 alter table public.appointment_feedback enable row level security;
 alter table public.gift_cards enable row level security;
