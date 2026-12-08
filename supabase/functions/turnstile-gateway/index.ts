@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
 
   const action = body.action;
   const token = body.token;
-  if ((action !== "signup" && action !== "recovery") ||
+  if ((action !== "signup" && action !== "recovery" && action !== "recovery_email_sent") ||
       typeof token !== "string" || token.length < 20 || token.length > 4096) {
     return json({ ok: false, code: "invalid_request" }, 400);
   }
@@ -94,6 +94,14 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    if (action === "recovery_email_sent") {
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+      if (!email || !phone) return json({ ok: false, code: "invalid_recovery_details" }, 400);
+      await rpc("mark_password_recovery_email_sent", { p_email: email, p_phone: phone });
+      return json({ ok: true });
+    }
+
     if (action === "signup") {
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const phone = typeof body.phone === "string" ? body.phone.trim() : "";
