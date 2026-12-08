@@ -141,3 +141,15 @@ begin
   return true;
 end;
 $function$;
+
+
+-- 2026-12-08: route public signup and recovery RPCs through the
+-- Cloudflare Turnstile-verified turnstile-gateway Edge Function only.
+-- The Edge Function calls these RPCs with the service_role key.
+REVOKE ALL ON FUNCTION public.check_barber_signup_duplicate(text,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.record_barber_signup_request(text,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.create_password_recovery_request(text,text) FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.check_barber_signup_duplicate(text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_barber_signup_request(text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.create_password_recovery_request(text,text) TO service_role;
